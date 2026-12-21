@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { getContext } from '@/lib/context';
 import { t } from '@/lib/i18n';
 import Avatar from '@/components/Avatar';
+import Flash from '@/components/Flash';
 import { InviteBox, MemberActions, LeaveButton, SwitchButton } from './GroupClient';
 
 export default async function GroupPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
@@ -38,7 +39,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         </Link>
       </header>
 
-      {sp.created && <p className="toast-inline">✓ {lang === 'id' ? 'Grup dibuat! Undang anggotamu di bawah.' : 'Group created! Invite your members below.'}</p>}
+      {sp.created && <Flash param="created" cue="celebrate" tone="celebrate" text={lang === 'id' ? 'Grup dibuat! Undang anggotamu di bawah.' : 'Group created! Invite your members below.'} />}
 
       <InviteBox lang={lang} groupId={group!.id} groupName={group!.name} code={group!.invite_code} origin={origin} canReset={isAdmin} />
 

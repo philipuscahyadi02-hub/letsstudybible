@@ -1,3 +1,4 @@
+import Flash from '@/components/Flash';
 import Link from 'next/link';
 import { getContext } from '@/lib/context';
 import { t } from '@/lib/i18n';
@@ -49,7 +50,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           <h1>{d.today} · {readers.length} / {members.length}</h1>
           <p className="eyebrow">{lang === 'id' ? 'sudah baca hari ini · ketuk orang untuk detail' : 'have read today · tap a person for details'}</p>
         </header>
-        {sp.joined && <p className="toast-inline">✓ {d.joined} {group!.name}</p>}
+        {sp.joined && <Flash param="joined" cue="celebrate" tone="celebrate" text={`${d.joined} ${group!.name}`} />}
         {tabs}
 
         <section className="people">

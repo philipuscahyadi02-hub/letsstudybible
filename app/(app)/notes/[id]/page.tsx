@@ -4,6 +4,7 @@ import { getContext } from '@/lib/context';
 import { loadNotes, ago } from '@/lib/notes';
 import Avatar from '@/components/Avatar';
 import NoteCard from '../NoteCard';
+import Flash from '@/components/Flash';
 import { CommentActions, CommentForm } from '../NoteClient';
 
 export default async function NotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ posted?: string }> }) {
@@ -35,7 +36,7 @@ export default async function NotePage({ params, searchParams }: { params: Promi
         <p className="eyebrow" style={{ fontWeight: 600 }}>{group ? group.name : L('Private note', 'Catatan pribadi')}</p>
       </header>
 
-      {sp.posted && <p className="toast-inline" role="status">✓ {L(`Shared with ${group?.name ?? 'your group'}`, `Dibagikan ke ${group?.name ?? 'grup'}`)}</p>}
+      {sp.posted && <Flash param="posted" text={L(`Shared with ${group?.name ?? 'your group'}`, `Dibagikan ke ${group?.name ?? 'grup'}`)} />}
 
       <NoteCard note={note} lang={lang} me={userId} isAdmin={isAdmin} full />
 

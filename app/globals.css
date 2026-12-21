@@ -334,3 +334,6 @@ button.status-more { border: 0; }
 .seg.mini button { min-height: 36px; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .toast2, .pop-in, .basket-chip, .mark-bar { animation: none; } .draw { stroke-dashoffset: 0; } }
 .log-page ~ .toast-host { bottom: calc(176px + env(safe-area-inset-bottom)); }
+a.person, .day-chip, .timeline-day, .reflect-card, .icon-btn, .link-btn { transition: background-color 0.15s ease, transform 0.08s ease; }
+a.person:active, .reflect-card:active { background: var(--track); }
+.day-chip:active, .icon-btn:active { transform: scale(0.94); }

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { t, type Lang } from '@/lib/i18n';
 import { addDays, formatDay } from '@/lib/dates';
 import type { Book } from '@/lib/context';
+import { feedback } from '@/lib/feedback';
 
 type Passage = { book: string; from: number; to: number; vFrom: string; vTo: string; showVerses: boolean };
 export type Existing = { id: string; book_code: string; chapter_from: number; chapter_to: number; verse_from: number | null; verse_to: number | null };
@@ -76,11 +77,12 @@ export default function LogForm({ books, lang, version, today, last, editDate, e
     // Editing replaces that day's entries: insert the new ones first, then remove the old ones,
     // so nothing is lost if the insert fails.
     const { error: err } = await supabase.from('reading_entries').insert(rows);
-    if (err) { setError(d.errorGeneric); setBusy(false); return; }
+    if (err) { feedback('error'); setError(d.errorGeneric); setBusy(false); return; }
     if (editing) {
       const { error: delErr } = await supabase.from('reading_entries').delete().in('id', existing.map((e) => e.id));
       if (delErr) { setError(d.errorGeneric); setBusy(false); return; }
     }
+    feedback('save');
     router.push('/?saved=1');
     router.refresh();
   };

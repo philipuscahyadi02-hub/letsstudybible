@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { t, type Lang } from '@/lib/i18n';
+import { feedback } from '@/lib/feedback';
+import { useToast } from '@/components/Toaster';
 
 type Cert = { id: string; user_id: string; name: string; tier: string; days_read: number; chapters_read: number; status: string; override_reason: string | null };
 
@@ -15,6 +17,7 @@ export default function AdminCertificates({ lang, groupId, month, months, monthL
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState('');
+  const toast = useToast();
   const [editing, setEditing] = useState<string | null>(null);
   const [tier, setTier] = useState('great');
   const [reason, setReason] = useState('');
@@ -26,6 +29,8 @@ export default function AdminCertificates({ lang, groupId, month, months, monthL
       setMsg('');
       const { error } = await createClient().rpc(fn, args);
       setMsg(error ? d.errorGeneric : done);
+      if (error) { feedback('error'); toast({ text: d.errorGeneric, tone: 'error' }); }
+      else { const big = fn === 'publish_certificates'; feedback(big ? 'celebrate' : 'save'); toast({ text: done, tone: big ? 'celebrate' : 'ok' }); }
       router.refresh();
     });
 

@@ -3,6 +3,7 @@ import { getContext } from '@/lib/context';
 import { loadNotes } from '@/lib/notes';
 import GroupSwitcher from '@/components/GroupSwitcher';
 import NoteCard from './NoteCard';
+import Flash from '@/components/Flash';
 
 export default async function NotesPage({ searchParams }: { searchParams: Promise<{ tab?: string; before?: string; saved?: string; deleted?: string }> }) {
   const { supabase, userId, profile, groups, group, lang } = await getContext();
@@ -38,8 +39,8 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
         <Link href="/notes?tab=mine" aria-current={mineTab ? 'page' : undefined}>{L('My notes', 'Catatanku')}</Link>
       </nav>
 
-      {sp.saved && <p className="toast-inline" role="status">✓ {L('Saved to your notes', 'Tersimpan di catatanmu')}</p>}
-      {sp.deleted && <p className="toast-inline" role="status">✓ {L('Note deleted', 'Catatan dihapus')}</p>}
+      {sp.saved && <Flash param="saved" text={L('Saved to your notes', 'Tersimpan di catatanmu')} />}
+      {sp.deleted && <Flash param="deleted" cue="undo" text={L('Note deleted', 'Catatan dihapus')} />}
 
       {notes.length === 0 && !sp.before && (
         <section className="card empty">

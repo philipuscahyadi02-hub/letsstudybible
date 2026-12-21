@@ -4,12 +4,15 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateProfile, setTheme, signOut, setFlow } from '@/app/actions';
 import { soundOn, setSoundOn, feedback } from '@/lib/feedback';
+import { useToast } from '@/components/Toaster';
 import { t, type Lang } from '@/lib/i18n';
 
 export default function SettingsForm({ lang, name, version, theme, email, flow }: {
   lang: Lang; name: string; version: 'TB' | 'KJV'; theme: 'system' | 'light' | 'dark'; email: string; flow: 'classic' | 'a' | 'b';
 }) {
   const L = (en: string, id: string) => (lang === 'id' ? id : en);
+  const toast = useToast();
+  const ok = () => { feedback('tap'); toast({ text: L('Saved', 'Tersimpan') }); };
   const [sound, setSound] = useState(true);
   useEffect(() => setSound(soundOn()), []);
   const d = t(lang);
@@ -17,13 +20,13 @@ export default function SettingsForm({ lang, name, version, theme, email, flow }
   const [pending, start] = useTransition();
   const [displayName, setDisplayName] = useState(name);
   const [savedName, setSavedName] = useState(false);
-  const save = (patch: Parameters<typeof updateProfile>[0]) => start(async () => { await updateProfile(patch); router.refresh(); });
+  const save = (patch: Parameters<typeof updateProfile>[0]) => start(async () => { await updateProfile(patch); ok(); router.refresh(); });
 
   return (
     <>
       <section>
         <label className="lbl" htmlFor="dname">{d.displayName}</label>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); start(async () => { await updateProfile({ display_name: displayName.trim().slice(0, 60) }); setSavedName(true); router.refresh(); }); }}>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); start(async () => { await updateProfile({ display_name: displayName.trim().slice(0, 60) }); setSavedName(true); ok(); router.refresh(); }); }}>
           <input id="dname" className="field" value={displayName} maxLength={60} onChange={(e) => { setDisplayName(e.target.value); setSavedName(false); }} />
           <button className="btn-ghost" style={{ minHeight: 48 }} disabled={pending || !displayName.trim()}>{savedName ? '✓' : (lang === 'id' ? 'Simpan' : 'Save')}</button>
         </form>
@@ -55,7 +58,7 @@ export default function SettingsForm({ lang, name, version, theme, email, flow }
         <p className="lbl">{d.appearance}</p>
         <div className="seg" role="group" aria-label={d.appearance}>
           {(['system', 'light', 'dark'] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={theme === k} disabled={pending} onClick={() => start(async () => { await setTheme(k); router.refresh(); })}>{d[k]}</button>
+            <button key={k} type="button" aria-pressed={theme === k} disabled={pending} onClick={() => start(async () => { await setTheme(k); ok(); router.refresh(); })}>{d[k]}</button>
           ))}
         </div>
       </section>
@@ -79,7 +82,7 @@ export default function SettingsForm({ lang, name, version, theme, email, flow }
             ['a', L('A · Continue', 'A · Lanjut'), L('Today first: one tap logs your next chapter.', 'Mulai dari hari ini: satu ketuk mencatat pasal berikutnya.')],
             ['b', L('B · Bible map', 'B · Peta Alkitab'), L('Book first: tap chapters on a map of what you’ve read.', 'Mulai dari kitab: ketuk pasal di peta bacaanmu.')],
           ] as const).map(([k, title, sub]) => (
-            <button key={k} type="button" aria-pressed={flow === k} disabled={pending} onClick={() => start(async () => { await setFlow(k); router.refresh(); })}
+            <button key={k} type="button" aria-pressed={flow === k} disabled={pending} onClick={() => start(async () => { await setFlow(k); feedback('save'); toast({ text: L('Design switched — open Today to see it', 'Desain diganti — buka Hari ini untuk melihatnya') }); router.refresh(); })}
               className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px', border: flow === k ? '2px solid var(--accent)' : '1px solid var(--line)' }}>
               <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, flex: 'none', border: flow === k ? '6px solid var(--accent)' : '2px solid var(--line)' }} />
               <span><b style={{ display: 'block' }}>{title}</b><span className="small mute">{sub}</span></span>

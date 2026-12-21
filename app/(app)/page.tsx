@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Flash from '@/components/Flash';
 import { getContext, getBooks, formatRef, tiersFor, type Entry } from '@/lib/context';
 import { t } from '@/lib/i18n';
 import { getFlow } from '@/lib/flow';
@@ -67,7 +68,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <h1>{lang === 'id' ? `Halo, ${firstName}` : `Hi, ${firstName}`}</h1>
       </header>
 
-      {saved && loggedToday && <p className="toast-inline" role="status">✓ {d.savedToast}</p>}
+      {saved && loggedToday && <Flash param="saved" text={d.savedToast} />}
 
       {loggedToday ? (
         <section className="status done">

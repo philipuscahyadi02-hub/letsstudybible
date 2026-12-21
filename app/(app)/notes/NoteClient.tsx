@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useToast } from '@/components/Toaster';
 import { addComment, deleteComment, deleteNote, setHidden, toggleAmen } from '@/app/notes-actions';
 import type { Lang } from '@/lib/i18n';
 import { feedback } from '@/lib/feedback';
@@ -38,6 +39,7 @@ export function NoteMenu({ lang, id, isAuthor, isAdmin, hidden, inGroup }: { lan
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
   const router = useRouter();
+  const toast = useToast();
   if (!isAuthor && !(isAdmin && inGroup)) return null;
   return (
     <>
@@ -51,7 +53,12 @@ export function NoteMenu({ lang, id, isAuthor, isAdmin, hidden, inGroup }: { lan
               <div className="sheet-list">
                 {isAuthor && <Link href={`/notes/${id}/edit`}>{L(lang, 'Edit note', 'Ubah catatan')}</Link>}
                 {isAdmin && inGroup && (
-                  <button type="button" disabled={pending} onClick={() => start(async () => { await setHidden('reflection', id, !hidden, id); setOpen(false); router.refresh(); })}>
+                  <button type="button" disabled={pending} onClick={() => start(async () => {
+                    const r = await setHidden('reflection', id, !hidden, id); setOpen(false);
+                    if (r?.error) { feedback('error'); toast({ text: L(lang, 'Couldn’t change it. Try again.', 'Gagal mengubah. Coba lagi.'), tone: 'error' }); return; }
+                    feedback('tap'); toast({ text: hidden ? L(lang, 'Note visible to the group again', 'Catatan tampil lagi di grup') : L(lang, 'Note hidden from the group', 'Catatan disembunyikan dari grup') });
+                    router.refresh();
+                  })}>
                     {hidden ? L(lang, 'Unhide from group', 'Tampilkan lagi di grup') : L(lang, 'Hide from group', 'Sembunyikan dari grup')}
                   </button>
                 )}
@@ -77,7 +84,11 @@ export function NoteMenu({ lang, id, isAuthor, isAdmin, hidden, inGroup }: { lan
 export function CommentForm({ lang, id }: { lang: Lang; id: string }) {
   const [state, action, pending] = useActionState(addComment, null as null | { error?: string; ok?: number });
   const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (state?.ok) ref.current?.reset(); }, [state]);
+  const toast = useToast();
+  useEffect(() => {
+    if (state?.ok) { ref.current?.reset(); feedback('pop'); toast({ text: L(lang, 'Comment sent', 'Komentar terkirim') }); }
+    if (state?.error) feedback('error');
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <form ref={ref} action={action} className="comment-form">
       <input type="hidden" name="reflection_id" value={id} />
@@ -92,17 +103,18 @@ export function CommentActions({ lang, commentId, noteId, isAuthor, isAdmin, hid
   const [pending, start] = useTransition();
   const [ask, setAsk] = useState(false);
   const router = useRouter();
+  const toast = useToast();
   if (!isAuthor && !isAdmin) return null;
   return (
     <span className="row" style={{ gap: 14 }}>
       {isAuthor && (ask ? (
         <>
-          <button type="button" className="link-btn btn-danger" disabled={pending} onClick={() => start(async () => { await deleteComment(commentId, noteId); router.refresh(); })}>{L(lang, 'Yes, delete', 'Ya, hapus')}</button>
+          <button type="button" className="link-btn btn-danger" disabled={pending} onClick={() => start(async () => { await deleteComment(commentId, noteId); feedback('undo'); toast({ text: L(lang, 'Comment deleted', 'Komentar dihapus') }); router.refresh(); })}>{L(lang, 'Yes, delete', 'Ya, hapus')}</button>
           <button type="button" className="link-btn" onClick={() => setAsk(false)}>{L(lang, 'Cancel', 'Batal')}</button>
         </>
       ) : <button type="button" className="link-btn" onClick={() => setAsk(true)}>{L(lang, 'Delete', 'Hapus')}</button>)}
       {isAdmin && !isAuthor && (
-        <button type="button" className="link-btn" disabled={pending} onClick={() => start(async () => { await setHidden('comment', commentId, !hidden, noteId); router.refresh(); })}>
+        <button type="button" className="link-btn" disabled={pending} onClick={() => start(async () => { await setHidden('comment', commentId, !hidden, noteId); feedback('tap'); toast({ text: hidden ? L(lang, 'Comment visible again', 'Komentar tampil lagi') : L(lang, 'Comment hidden', 'Komentar disembunyikan') }); router.refresh(); })}>
           {hidden ? L(lang, 'Unhide', 'Tampilkan') : L(lang, 'Hide', 'Sembunyikan')}
         </button>
       )}

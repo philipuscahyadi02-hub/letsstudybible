@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { groupAction, setActiveGroup } from '@/app/actions';
 import { t, type Lang } from '@/lib/i18n';
+import { feedback } from '@/lib/feedback';
+import { useToast } from '@/components/Toaster';
 
 export function InviteBox({ lang, groupId, groupName, code, origin, canReset }: {
   lang: Lang; groupId: string; groupName: string; code: string; origin: string; canReset: boolean;
@@ -12,12 +14,13 @@ export function InviteBox({ lang, groupId, groupName, code, origin, canReset }: 
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const [confirmReset, setConfirmReset] = useState(false);
+  const toast = useToast();
   const link = `${origin}/join/${code}`;
   const message = lang === 'id'
     ? `Yuk baca Alkitab bareng di grup "${groupName}"! Gabung lewat link ini: ${link} (kode: ${code})`
     : `Join "${groupName}" on Let's Study Bible and read with us daily: ${link} (code: ${code})`;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(link); setCopied(true); feedback('pop'); toast({ text: lang === 'id' ? 'Link undangan tersalin' : 'Invite link copied' }); setTimeout(() => setCopied(false), 1800); } catch { feedback('error'); }
   };
   return (
     <section className="hero" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -34,7 +37,7 @@ export function InviteBox({ lang, groupId, groupName, code, origin, canReset }: 
         <div style={{ background: 'var(--brand-2)', borderRadius: 14, padding: 12 }}>
           <p className="small" style={{ opacity: 1, marginBottom: 8 }}>{lang === 'id' ? 'Reset kode? Link lama akan berhenti berfungsi.' : 'Reset the code? Old links will stop working.'}</p>
           <div className="row">
-            <button type="button" className="hero-btn amber" style={{ flex: 1 }} disabled={pending} onClick={() => start(async () => { await groupAction('reset', groupId); setConfirmReset(false); })}>{d.resetCode}</button>
+            <button type="button" className="hero-btn amber" style={{ flex: 1 }} disabled={pending} onClick={() => start(async () => { await groupAction('reset', groupId); setConfirmReset(false); feedback('save'); toast({ text: lang === 'id' ? 'Kode baru dibuat. Link lama tidak berlaku.' : 'New code made. Old links no longer work.' }); })}>{d.resetCode}</button>
             <button type="button" className="hero-btn dim" style={{ flex: 1 }} onClick={() => setConfirmReset(false)}>{lang === 'id' ? 'Batal' : 'Cancel'}</button>
           </div>
         </div>
@@ -56,10 +59,13 @@ export function MemberActions({ lang, groupId, userId, role, isOwner, name }: {
   const [confirm, setConfirm] = useState<null | 'remove' | 'owner'>(null);
   const [pending, start] = useTransition();
   const [err, setErr] = useState('');
+  const toast = useToast();
+  const done = { remove: lang === 'id' ? `${name} dikeluarkan` : `${name} removed`, owner: lang === 'id' ? `${name} sekarang pemilik` : `${name} is now the owner`, co_admin: lang === 'id' ? `${name} sekarang co-admin` : `${name} is now a co-admin`, member: lang === 'id' ? `${name} sekarang anggota` : `${name} is now a member` };
   const run = (kind: 'remove' | 'role' | 'owner', newRole?: string) =>
     start(async () => {
       const r = await groupAction(kind, groupId, userId, newRole);
-      if (r && 'error' in r && r.error) setErr(d.errorGeneric); else { setOpen(false); setConfirm(null); }
+      if (r && 'error' in r && r.error) { setErr(d.errorGeneric); feedback('error'); }
+      else { setOpen(false); setConfirm(null); feedback(kind === 'remove' ? 'undo' : 'save'); toast({ text: kind === 'role' ? done[newRole as 'co_admin' | 'member'] : done[kind] }); }
     });
   return (
     <>
@@ -109,9 +115,10 @@ export function LeaveButton({ lang, groupId }: { lang: Lang; groupId: string }) 
 
 export function SwitchButton({ groupId, label }: { groupId: string; label: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [pending, start] = useTransition();
   return (
     <button type="button" className="btn-ghost" style={{ minHeight: 36 }} disabled={pending}
-      onClick={() => start(async () => { await setActiveGroup(groupId); router.push('/board'); router.refresh(); })}>{label}</button>
+      onClick={() => start(async () => { await setActiveGroup(groupId); feedback('tap'); toast({ text: '✓' + ' ' + label }); router.push('/board'); router.refresh(); })}>{label}</button>
   );
 }
