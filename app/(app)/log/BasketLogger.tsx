@@ -57,7 +57,8 @@ export default function BasketLogger({ books, lang, version, today, recent, shel
   const already = new Set(editing ? [] : logged[dates[day]]?.[book] ?? []);
   const passages = toPassages(sel, partial, byCode);
   const total = chapterCount(passages);
-  const quick = [...new Set([book, ...recent])].slice(0, 5);
+  // Quick picks: the open book, books already picked here, then books in progress (finished ones never show).
+  const quick = [...new Set([book, ...sel.keys(), ...partial.map((p) => p.book), ...recent])].slice(0, 6);
 
   const toggle = (n: number) => {
     feedback('tap');
