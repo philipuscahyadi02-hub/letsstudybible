@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Read the Bible daily with your community.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F5F5F2',
-    theme_color: '#3A4BDB',
+    background_color: '#FBFAF6',
+    theme_color: '#0F3B2A',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
   };
 }

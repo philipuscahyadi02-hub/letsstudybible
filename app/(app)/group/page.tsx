@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { getContext } from '@/lib/context';
 import { t } from '@/lib/i18n';
-import GroupSwitcher from '@/components/GroupSwitcher';
-import { InviteBox, MemberActions, LeaveButton } from './GroupClient';
+import Avatar from '@/components/Avatar';
+import { InviteBox, MemberActions, LeaveButton, SwitchButton } from './GroupClient';
 
 export default async function GroupPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
   const { supabase, userId, groups, group, lang } = await getContext();
@@ -23,43 +23,53 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
   const myRole = group!.role;
   const isAdmin = myRole === 'owner' || myRole === 'co_admin';
   const roleLabel = { owner: d.owner, co_admin: d.coAdmin, member: d.member };
+  const rolePill = { owner: 'green', co_admin: 'amber', member: 'gray' } as const;
+  const you = lang === 'id' ? 'kamu' : 'you';
 
   return (
     <main className="page">
       <header>
-        {groups.length > 1 && <GroupSwitcher groups={groups} current={group!.id} />}
         <h1>{group!.name}</h1>
         <p className="eyebrow">{d.nMembers(members.length)} · {roleLabel[myRole]}</p>
       </header>
 
-      {sp.created && <p className="soft">{lang === 'id' ? 'Grup dibuat! Bagikan link di bawah ke anggotamu.' : 'Group created! Share the link below with your members.'}</p>}
+      {sp.created && <p className="toast-inline">✓ {lang === 'id' ? 'Grup dibuat! Undang anggotamu di bawah.' : 'Group created! Invite your members below.'}</p>}
 
       <InviteBox lang={lang} groupId={group!.id} groupName={group!.name} code={group!.invite_code} origin={origin} canReset={isAdmin} />
 
-      <section className="card">
-        <h2 style={{ fontSize: 16, marginBottom: 4 }}>{d.members}</h2>
-        <div className="list">
+      <section>
+        <p className="lbl">{d.members}</p>
+        <div className="people">
           {members.map((m) => (
-            <div key={m.id} className="list-item">
-              <span className="row">
-                <span className="avatar">{m.avatar ? <img src={m.avatar} alt="" referrerPolicy="no-referrer" /> : m.name.charAt(0)}</span>
-                <span>
-                  <span style={{ display: 'block', fontWeight: 600 }}>{m.name}{m.id === userId ? (lang === 'id' ? ' (kamu)' : ' (you)') : ''}</span>
-                  <span className="tiny mute">{roleLabel[m.role]}</span>
-                </span>
+            <div key={m.id} className="person">
+              <Avatar name={m.name} url={m.avatar} me={m.id === userId} />
+              <span className="who">
+                <Link href={`/board/member/${m.id}`} className="name">{m.name}{m.id === userId ? ` (${you})` : ''}</Link>
               </span>
+              <span className={`pill ${rolePill[m.role]}`}>{roleLabel[m.role]}</span>
               {m.id !== userId && isAdmin && m.role !== 'owner' && (myRole === 'owner' || m.role === 'member') && (
-                <MemberActions lang={lang} groupId={group!.id} userId={m.id} role={m.role} isOwner={myRole === 'owner'} />
+                <MemberActions lang={lang} groupId={group!.id} userId={m.id} role={m.role} isOwner={myRole === 'owner'} name={m.name} />
               )}
             </div>
           ))}
         </div>
       </section>
 
-      <Link className="btn-text" href="/welcome" style={{ alignSelf: 'flex-start' }}>+ {d.otherGroups}</Link>
-      {myRole !== 'owner' && <LeaveButton lang={lang} groupId={group!.id} />}
-      {myRole === 'owner' && (
-        <p className="tiny mute">{lang === 'id' ? 'Pemilik grup harus menyerahkan kepemilikan sebelum keluar.' : 'The owner must hand over ownership before leaving.'}</p>
+      <section>
+        <p className="lbl">{d.switchGroup}</p>
+        <div className="people">
+          {groups.map((g) => (
+            <div key={g.id} className="person">
+              <span className="who"><span className="name">{g.name}</span><span className="tiny mute">{roleLabel[g.role]}</span></span>
+              {g.id === group!.id ? <span className="pill green">✓ {lang === 'id' ? 'Aktif' : 'Active'}</span> : <SwitchButton groupId={g.id} label={lang === 'id' ? 'Buka' : 'Open'} />}
+            </div>
+          ))}
+          <Link href="/welcome" className="person" style={{ color: 'var(--accent)', fontWeight: 700 }}>+ {lang === 'id' ? 'Gabung atau buat grup' : 'Join or create a group'}</Link>
+        </div>
+      </section>
+
+      {myRole !== 'owner' ? <LeaveButton lang={lang} groupId={group!.id} /> : (
+        <p className="tiny mute">{lang === 'id' ? 'Pemilik grup harus menyerahkan kepemilikan sebelum keluar.' : 'As owner, hand over ownership before you can leave.'}</p>
       )}
     </main>
   );

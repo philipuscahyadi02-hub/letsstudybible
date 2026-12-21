@@ -54,7 +54,7 @@ export default function SignInButton({ next }: { next: string }) {
         },
       });
       const width = Math.min(400, slot.current.clientWidth || 320);
-      window.google.accounts.id.renderButton(slot.current, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'continue_with', width });
+      window.google.accounts.id.renderButton(slot.current, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', logo_alignment: 'center', width });
       setReady(true);
     };
 
