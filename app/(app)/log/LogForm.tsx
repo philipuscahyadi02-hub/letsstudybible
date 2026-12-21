@@ -9,9 +9,11 @@ import { addDays, formatDay } from '@/lib/dates';
 import type { Book } from '@/lib/context';
 
 type Passage = { book: string; from: number; to: number; vFrom: string; vTo: string; showVerses: boolean };
+export type Existing = { id: string; book_code: string; chapter_from: number; chapter_to: number; verse_from: number | null; verse_to: number | null };
 
-export default function LogForm({ books, lang, version, today, last }: {
+export default function LogForm({ books, lang, version, today, last, editDate, existing }: {
   books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; last: { book_code: string; chapter_to: number } | null;
+  editDate: string | null; existing: Existing[];
 }) {
   const d = t(lang);
   const router = useRouter();
@@ -29,8 +31,15 @@ export default function LogForm({ books, lang, version, today, last }: {
     return fresh('Gen', 1);
   };
 
-  const [day, setDay] = useState(0);
-  const [passages, setPassages] = useState<Passage[]>([start()]);
+  const editing = !!editDate && existing.length > 0;
+  const initialDay = editDate ? [today, addDays(today, -1), addDays(today, -2)].indexOf(editDate) : 0;
+  const fromExisting = (): Passage[] => existing.map((e) => ({
+    book: e.book_code, from: e.chapter_from, to: e.chapter_to,
+    vFrom: e.verse_from ? String(e.verse_from) : '', vTo: e.verse_to ? String(e.verse_to) : '', showVerses: !!e.verse_from,
+  }));
+  const [day, setDay] = useState(Math.max(0, initialDay));
+  const [passages, setPassages] = useState<Passage[]>(editing ? fromExisting() : [start()]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [active, setActive] = useState(0);
   const [picking, setPicking] = useState(false);
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -64,9 +73,24 @@ export default function LogForm({ books, lang, version, today, last }: {
         : { verse_from: null, verse_to: null, chapter_to: x.to };
       return { read_date: dates[day], book_code: x.book, chapter_from: x.from, ...v };
     });
+    // Editing replaces that day's entries: insert the new ones first, then remove the old ones,
+    // so nothing is lost if the insert fails.
     const { error: err } = await supabase.from('reading_entries').insert(rows);
     if (err) { setError(d.errorGeneric); setBusy(false); return; }
+    if (editing) {
+      const { error: delErr } = await supabase.from('reading_entries').delete().in('id', existing.map((e) => e.id));
+      if (delErr) { setError(d.errorGeneric); setBusy(false); return; }
+    }
     router.push('/?saved=1');
+    router.refresh();
+  };
+
+  const deleteDay = async () => {
+    setBusy(true); setError('');
+    const supabase = createClient();
+    const { error: err } = await supabase.from('reading_entries').delete().in('id', existing.map((e) => e.id));
+    if (err) { setError(d.errorGeneric); setBusy(false); return; }
+    router.push('/');
     router.refresh();
   };
 
@@ -76,13 +100,15 @@ export default function LogForm({ books, lang, version, today, last }: {
         <Link href="/" aria-label={d.back} className="icon-btn" style={{ border: 0, background: 'transparent' }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
         </Link>
-        <h1 style={{ fontSize: 24 }}>{d.logChapters}</h1>
+        <h1 style={{ fontSize: 24 }}>{editing ? (lang === 'id' ? 'Ubah bacaan' : 'Edit reading') : d.logChapters}</h1>
       </header>
 
       <section>
         <p className="lbl">{d.dayLabel}</p>
         <div className="chips">
-          {dayLabels.map((label, i) => (
+          {editing ? (
+            <span className="chip" aria-pressed="true" style={{ display: 'inline-flex', alignItems: 'center' }}>{formatDay(dates[day], lang)}</span>
+          ) : dayLabels.map((label, i) => (
             <button key={label} type="button" className="chip" aria-pressed={day === i} onClick={() => setDay(i)}>{label}</button>
           ))}
         </div>
@@ -144,13 +170,28 @@ export default function LogForm({ books, lang, version, today, last }: {
         )}
       </div>
 
+      {editing && (
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p style={{ fontWeight: 700 }}>{lang === 'id' ? 'Hapus bacaan hari ini?' : "Delete this day's reading?"}</p>
+          <p className="small mute">{lang === 'id' ? 'Semua pasal di hari ini akan dihapus dan hari ini tidak dihitung lagi.' : 'All chapters for this day are removed and the day no longer counts.'}</p>
+          {confirmDelete ? (
+            <div className="row">
+              <button type="button" className="btn" style={{ background: 'var(--danger)', minHeight: 46 }} disabled={busy} onClick={deleteDay}>{lang === 'id' ? 'Ya, hapus' : 'Yes, delete'}</button>
+              <button type="button" className="btn-ghost" style={{ minHeight: 46 }} onClick={() => setConfirmDelete(false)}>{lang === 'id' ? 'Batal' : 'Cancel'}</button>
+            </div>
+          ) : (
+            <button type="button" className="btn-ghost btn-danger" style={{ alignSelf: 'flex-start' }} onClick={() => setConfirmDelete(true)}>{lang === 'id' ? 'Hapus hari ini' : 'Delete day'}</button>
+          )}
+        </section>
+      )}
+
       <div className="save-bar">
         <div className="save-bar-in">
           <p className="small mute" style={{ marginBottom: 8 }}>
             {formatDay(dates[day], lang)} · <b style={{ color: 'var(--ink)' }}>{passages.map(refText).join(' · ')}</b> · {totalCh} {totalCh === 1 ? d.chapter : d.chaptersWord}
           </p>
           {error && <p className="error" style={{ marginBottom: 8 }}>{error}</p>}
-          <button className="btn" onClick={save} disabled={busy}>{busy ? d.saving : d.save}</button>
+          <button className="btn" onClick={save} disabled={busy}>{busy ? d.saving : editing ? (lang === 'id' ? 'Simpan perubahan' : 'Save changes') : d.save}</button>
         </div>
       </div>
 

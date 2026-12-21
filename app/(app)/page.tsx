@@ -71,7 +71,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               <p className="status-body">{todayRefs.join(' · ')}</p>
             </div>
           </div>
-          <Link href="/log" className="status-more">+ {d.addMore}</Link>
+          <div className="row" style={{ gap: 8 }}>
+            <Link href="/log" className="status-more">+ {d.addMore}</Link>
+            <Link href={`/log?date=${today}`} className="status-more" style={{ background: 'transparent', border: '1px solid currentColor' }}>{lang === 'id' ? 'Ubah' : 'Edit'}</Link>
+          </div>
         </section>
       ) : (
         <section className="status todo">
@@ -138,7 +141,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             {recent.map(([day, refs]) => (
               <div key={day} className="list-item">
                 <span style={{ fontWeight: 500 }}>{refs.join(' · ')}</span>
-                <span className="small mute" style={{ whiteSpace: 'nowrap' }}>{formatDay(day, lang, { day: 'numeric', month: 'short' })}</span>
+                <span className="row" style={{ gap: 8 }}>
+                  <span className="small mute" style={{ whiteSpace: 'nowrap' }}>{formatDay(day, lang, { day: 'numeric', month: 'short' })}</span>
+                  {day >= addDays(today, -2) && <Link href={`/log?date=${day}`} className="pill green">{lang === 'id' ? 'Ubah' : 'Edit'}</Link>}
+                </span>
               </div>
             ))}
           </div>
