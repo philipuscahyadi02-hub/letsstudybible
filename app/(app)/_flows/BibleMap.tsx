@@ -45,7 +45,7 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
   const b = byCode.get(book)!;
   const name = bookLabel(b, version);
   const dates = [today, addDays(today, -1), addDays(today, -2)];
-  const dayLabels = [L('today', 'hari ini'), L('yesterday', 'kemarin'), formatDay(dates[2], lang, { weekday: 'short', day: 'numeric' })];
+  const dayLabels = [L('Today', 'Hari ini'), L('Yesterday', 'Kemarin'), formatDay(dates[2], lang, { weekday: 'short', day: 'numeric' })];
 
   const chaptersOf = (r: BookRow) => Array.from({ length: r.chapter_to - r.chapter_from + 1 }, (_, i) => r.chapter_from + i);
   const mineRows = rows.filter((r) => r.user_id === me);
@@ -156,7 +156,7 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
               {dayLabels.map((label, i) => <button key={i} type="button" aria-pressed={day === i} onClick={() => setDay(i)}>{label}</button>)}
             </div>
             <button type="button" className="btn" onClick={mark} disabled={busy}>
-              {busy ? L('Saving…', 'Menyimpan…') : L(`Mark ${name} ${pickedLabel} read`, `Tandai ${name} ${pickedLabel} dibaca`)}
+              {busy ? L('Saving…', 'Menyimpan…') : day === 0 ? L(`Mark ${name} ${pickedLabel} read today`, `Tandai ${name} ${pickedLabel} dibaca hari ini`) : L(`Mark ${name} ${pickedLabel} read`, `Tandai ${name} ${pickedLabel} dibaca`)}
             </button>
           </div>
         </div>

@@ -24,7 +24,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
     const start = book && mine.books.some((b) => b.code === book) ? book : suggestNext(mine.last, mine.books).book;
     return (
       <BasketLogger books={mine.books} lang={lang} version={profile.bible_version} today={today} recent={mine.recent}
-        startBook={start} editDate={editDate} existing={(existing ?? []) as Existing[]} stats={mine.stats} />
+        startBook={start} logged={mine.logged} editDate={editDate} existing={(existing ?? []) as Existing[]} stats={mine.stats} />
     );
   }
   const today = todayJakarta();

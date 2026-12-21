@@ -32,6 +32,20 @@ export async function loadMine(supabase: Client, userId: string, groupId: string
   // Recent distinct books, newest first.
   const recent: string[] = [];
   for (const e of list) { if (!recent.includes(e.book_code)) recent.push(e.book_code); if (recent.length >= 6) break; }
-  const last = list.find((e) => !e.verse_from) ?? list[0] ?? null;
-  return { today, list, days, books, stats, recent, last: last ? { book_code: last.book_code, chapter_to: last.chapter_to } : null };
+  // Last reading = newest day, newest save, and within one save the furthest along in the Bible.
+  const ord = new Map(books.map((b) => [b.code, b.ord]));
+  const last = list.filter((e) => !e.verse_from).reduce<(typeof list)[number] | null>((a, e) => {
+    if (!a) return e;
+    const k = (x: typeof e) => [x.read_date, x.created_at.slice(0, 19), String(ord.get(x.book_code) ?? 0).padStart(3, '0'), String(x.chapter_to).padStart(3, '0')].join('|');
+    return k(e) > k(a) ? e : a;
+  }, null) ?? list[0] ?? null;
+  // Chapters already logged on each of the last 3 days, per book (so the logger can show them).
+  const logged: Record<string, Record<string, number[]>> = {};
+  for (const e of list) {
+    if (e.read_date < addDays(today, -2)) continue;
+    const day = (logged[e.read_date] ??= {});
+    const arr = (day[e.book_code] ??= []);
+    for (let c = e.chapter_from; c <= e.chapter_to; c++) arr.push(c);
+  }
+  return { today, list, days, books, stats, recent, logged, last: last ? { book_code: last.book_code, chapter_to: last.chapter_to } : null };
 }

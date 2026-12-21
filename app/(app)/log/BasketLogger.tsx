@@ -15,8 +15,8 @@ import type { Lang } from '@/lib/i18n';
 import type { Existing } from './LogForm';
 
 // Next-iteration logger (Flow A and B): tap chapters on and off, every pick collects in a basket.
-export default function BasketLogger({ books, lang, version, today, recent, startBook, editDate, existing, stats }: {
-  books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; recent: string[]; startBook: string;
+export default function BasketLogger({ books, lang, version, today, recent, startBook, logged, editDate, existing, stats }: {
+  books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; recent: string[]; startBook: string; logged: Record<string, Record<string, number[]>>;
   editDate: string | null; existing: Existing[]; stats: MyStats;
 }) {
   const L = (en: string, id: string) => (lang === 'id' ? id : en);
@@ -53,6 +53,7 @@ export default function BasketLogger({ books, lang, version, today, recent, star
   const b = byCode.get(book);
   const max = b?.chapter_count ?? 1;
   const picked = sel.get(book) ?? new Set<number>();
+  const already = new Set(editing ? [] : logged[dates[day]]?.[book] ?? []);
   const passages = toPassages(sel, partial, byCode);
   const total = chapterCount(passages);
   const quick = [...new Set([book, ...recent])].slice(0, 5);
@@ -162,9 +163,11 @@ export default function BasketLogger({ books, lang, version, today, recent, star
         </div>
         <div className="ch-grid">
           {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" className={picked.has(n) ? 'end pick' : ''} aria-pressed={picked.has(n)} onClick={() => toggle(n)}>{n}</button>
+            <button key={n} type="button" className={picked.has(n) ? 'end pick' : already.has(n) ? 'in' : ''} aria-pressed={picked.has(n)}
+              aria-label={already.has(n) && !picked.has(n) ? L(`${n}, already logged`, `${n}, sudah dicatat`) : undefined} onClick={() => toggle(n)}>{n}</button>
           ))}
         </div>
+        {already.size > 0 && <p className="tiny mute" style={{ marginTop: 8 }}>{L('Light green = already logged that day.', 'Hijau muda = sudah dicatat hari itu.')}</p>}
 
         {!partOpen ? (
           <button type="button" className="btn-text" style={{ color: 'var(--mute)', fontWeight: 500, marginTop: 8 }} onClick={() => { setPartOpen(true); setPCh([...picked][0] ?? 1); }}>
