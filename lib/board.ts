@@ -23,7 +23,10 @@ export async function loadEntries(supabase: Client, ids: string[], from: string,
     getBooks(supabase),
   ]);
   const map = new Map(books.map((b) => [b.code, b]));
-  return ((data ?? []) as Entry[]).map((e) => ({ ...e, ref: formatRef(e, map, version), chapters: e.chapter_to - e.chapter_from + 1 }));
+  const ord = (c: string) => map.get(c)?.ord ?? 0;
+  return ((data ?? []) as Entry[])
+    .sort((a, b) => b.read_date.localeCompare(a.read_date) || a.created_at.localeCompare(b.created_at) || ord(a.book_code) - ord(b.book_code))
+    .map((e) => ({ ...e, ref: formatRef(e, map, version), chapters: e.chapter_to - e.chapter_from + 1 }));
 }
 export type RichEntry = Awaited<ReturnType<typeof loadEntries>>[number];
 

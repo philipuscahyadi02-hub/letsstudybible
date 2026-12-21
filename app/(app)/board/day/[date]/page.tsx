@@ -29,8 +29,8 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
         </Link>
         <div className="row" style={{ gap: 4 }}>
-          <Link className="icon-btn" aria-label="Previous day" href={`/board/day/${prev}`}>‹</Link>
-          {next <= today && <Link className="icon-btn" aria-label="Next day" href={`/board/day/${next}`}>›</Link>}
+          <Link className="icon-btn" aria-label="Previous day" href={`/board/day/${prev}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></Link>
+          {next <= today && <Link className="icon-btn" aria-label="Next day" href={`/board/day/${next}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></Link>}
         </div>
       </header>
       <div>
