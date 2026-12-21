@@ -54,7 +54,7 @@ export default function SignInButton({ next }: { next: string }) {
         },
       });
       const width = Math.min(400, slot.current.clientWidth || 320);
-      window.google.accounts.id.renderButton(slot.current, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', logo_alignment: 'center', width });
+      window.google.accounts.id.renderButton(slot.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'left', width });
       setReady(true);
     };
 
@@ -78,13 +78,14 @@ export default function SignInButton({ next }: { next: string }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div ref={slot} style={{ minHeight: 44, display: 'flex', justifyContent: 'center', opacity: busy ? 0.5 : 1 }} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <p style={{ fontWeight: 800, fontSize: 20, textAlign: 'center' }}>Sign in to start reading</p>
+      <div ref={slot} className="gsi-slot" style={{ opacity: busy ? 0.5 : 1 }} />
       {!ready && !busy && <p className="small mute" style={{ textAlign: 'center' }}>Loading Google sign-in…</p>}
       {busy && <p className="small mute" style={{ textAlign: 'center' }}>Signing you in…</p>}
       {error && <p className="error" style={{ textAlign: 'center' }}>{error}</p>}
-      <button type="button" className="btn-text" style={{ color: 'var(--mute)', fontWeight: 500, fontSize: 13 }} onClick={redirectFlow} disabled={busy}>
-        Trouble signing in? Use the other Google sign-in
+      <button type="button" className="btn-text" style={{ color: 'var(--mute)', fontWeight: 500, fontSize: 12, minHeight: 36, textDecoration: 'underline', textUnderlineOffset: 3 }} onClick={redirectFlow} disabled={busy}>
+        Button not working? Try another way
       </button>
     </div>
   );

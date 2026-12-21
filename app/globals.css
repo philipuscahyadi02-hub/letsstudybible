@@ -264,3 +264,5 @@ label.lbl, .lbl { display: block; font-size: 13px; font-weight: 600; color: var(
 .sheet-list > a, .sheet-list > button { display: flex; align-items: center; min-height: 52px; padding: 0 6px; border: 0; background: transparent; font-weight: 600; font-size: 16px; text-align: left; }
 .sheet-list > * + * { border-top: 1px solid var(--line); }
 .reflect-card { display: flex; align-items: center; gap: 12px; }
+.gsi-slot { min-height: 44px; display: flex; justify-content: center; border-radius: 999px; }
+.gsi-slot iframe { border-radius: 999px !important; }
