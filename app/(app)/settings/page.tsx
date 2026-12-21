@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getContext } from '@/lib/context';
 import { t } from '@/lib/i18n';
@@ -11,7 +12,12 @@ export default async function SettingsPage() {
   const theme = ((await cookies()).get('lsb_theme')?.value as 'light' | 'dark' | undefined) ?? 'system';
   return (
     <main className="page" style={{ gap: 20 }}>
-      <h1>{d.settings}</h1>
+      <header className="row">
+        <Link href="/group" className="icon-btn" aria-label={d.back}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+        </Link>
+        <h1>{d.settings}</h1>
+      </header>
       <SettingsForm lang={lang} name={profile.display_name} version={profile.bible_version} theme={theme} email={email} />
     </main>
   );

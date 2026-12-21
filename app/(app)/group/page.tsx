@@ -28,9 +28,14 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="page">
-      <header>
-        <h1>{group!.name}</h1>
-        <p className="eyebrow">{d.nMembers(members.length)} · {roleLabel[myRole]}</p>
+      <header className="between" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <h1>{group!.name}</h1>
+          <p className="eyebrow">{d.nMembers(members.length)} · {roleLabel[myRole]}</p>
+        </div>
+        <Link href="/settings" className="icon-btn" aria-label={d.settings} title={d.settings}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+        </Link>
       </header>
 
       {sp.created && <p className="toast-inline">✓ {lang === 'id' ? 'Grup dibuat! Undang anggotamu di bawah.' : 'Group created! Invite your members below.'}</p>}

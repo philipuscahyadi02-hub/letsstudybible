@@ -14,13 +14,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const today = todayJakarta();
   const month = monthStart(today);
 
-  const [{ data: entries }, books, { data: rules }] = await Promise.all([
+  const [{ data: entries }, books, { data: rules }, { count: notesToday }] = await Promise.all([
     supabase.from('reading_entries')
       .select('read_date, book_code, chapter_from, chapter_to, verse_from, verse_to, created_at')
       .eq('user_id', userId).gte('read_date', addDays(today, -400))
       .order('read_date', { ascending: false }).order('created_at', { ascending: true }),
     getBooks(supabase),
     supabase.from('tier_rules').select('effective_month, tier, min_days').eq('group_id', group!.id),
+    supabase.from('reflections').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('read_date', today),
   ]);
 
   const list = (entries ?? []) as Entry[];
@@ -76,7 +77,22 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <Link href={`/log?date=${today}`} className="status-more" style={{ background: 'transparent', border: '1px solid currentColor' }}>{lang === 'id' ? 'Ubah' : 'Edit'}</Link>
           </div>
         </section>
-      ) : (
+      ) : null}
+
+      {loggedToday && !notesToday ? (
+        <Link href="/notes/new" className="card reflect-card">
+          <span className="feat-ic" style={{ background: 'var(--amber-soft)', color: 'var(--amber-ink)' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z" /></svg>
+          </span>
+          <span style={{ flex: 1 }}>
+            <b style={{ display: 'block' }}>{lang === 'id' ? 'Apa yang berkesan hari ini?' : 'What stood out today?'}</b>
+            <span className="small mute">{lang === 'id' ? 'Tulis catatan singkat — simpan sendiri atau bagikan ke grup.' : 'Write a short note — keep it private or share it with your group.'}</span>
+          </span>
+          <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+        </Link>
+      ) : null}
+
+      {loggedToday ? null : (
         <section className="status todo">
           <p className="status-title">{d.notYetTitle}</p>
           <p className="status-body">{d.notYetBody}</p>
