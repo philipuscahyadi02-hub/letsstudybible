@@ -1,13 +1,17 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { updateProfile, setTheme, signOut } from '@/app/actions';
+import { updateProfile, setTheme, signOut, setFlow } from '@/app/actions';
+import { soundOn, setSoundOn, feedback } from '@/lib/feedback';
 import { t, type Lang } from '@/lib/i18n';
 
-export default function SettingsForm({ lang, name, version, theme, email }: {
-  lang: Lang; name: string; version: 'TB' | 'KJV'; theme: 'system' | 'light' | 'dark'; email: string;
+export default function SettingsForm({ lang, name, version, theme, email, flow }: {
+  lang: Lang; name: string; version: 'TB' | 'KJV'; theme: 'system' | 'light' | 'dark'; email: string; flow: 'classic' | 'a' | 'b';
 }) {
+  const L = (en: string, id: string) => (lang === 'id' ? id : en);
+  const [sound, setSound] = useState(true);
+  useEffect(() => setSound(soundOn()), []);
   const d = t(lang);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -54,6 +58,35 @@ export default function SettingsForm({ lang, name, version, theme, email }: {
             <button key={k} type="button" aria-pressed={theme === k} disabled={pending} onClick={() => start(async () => { await setTheme(k); router.refresh(); })}>{d[k]}</button>
           ))}
         </div>
+      </section>
+
+      <section>
+        <label className="switch-row card" style={{ padding: '12px 14px' }}>
+          <span>
+            <b style={{ display: 'block' }}>{L('Sounds', 'Suara')}</b>
+            <span className="small mute">{L('Soft sounds when you log, say Amen or reach a milestone.', 'Suara lembut saat mencatat, memberi Amin, atau mencapai target.')}</span>
+          </span>
+          <input type="checkbox" role="switch" className="switch" checked={sound}
+            onChange={(e) => { setSound(e.target.checked); setSoundOn(e.target.checked); if (e.target.checked) feedback('pop'); }} />
+        </label>
+      </section>
+
+      <section>
+        <p className="lbl">{L('Design (beta)', 'Desain (beta)')}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {([
+            ['classic', 'Classic', L('The current design.', 'Desain saat ini.')],
+            ['a', L('A · Continue', 'A · Lanjut'), L('Today first: one tap logs your next chapter.', 'Mulai dari hari ini: satu ketuk mencatat pasal berikutnya.')],
+            ['b', L('B · Bible map', 'B · Peta Alkitab'), L('Book first: tap chapters on a map of what you’ve read.', 'Mulai dari kitab: ketuk pasal di peta bacaanmu.')],
+          ] as const).map(([k, title, sub]) => (
+            <button key={k} type="button" aria-pressed={flow === k} disabled={pending} onClick={() => start(async () => { await setFlow(k); router.refresh(); })}
+              className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px', border: flow === k ? '2px solid var(--accent)' : '1px solid var(--line)' }}>
+              <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, flex: 'none', border: flow === k ? '6px solid var(--accent)' : '2px solid var(--line)' }} />
+              <span><b style={{ display: 'block' }}>{title}</b><span className="small mute">{sub}</span></span>
+            </button>
+          ))}
+        </div>
+        <p className="tiny mute" style={{ marginTop: 8 }}>{L('Same account and readings in every design. Switch any time.', 'Akun dan bacaan sama di semua desain. Bisa ganti kapan saja.')}</p>
       </section>
 
       <section className="card">

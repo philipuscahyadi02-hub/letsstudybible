@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { getContext, getBooks, formatRef, tiersFor, type Entry } from '@/lib/context';
 import { t } from '@/lib/i18n';
+import { getFlow } from '@/lib/flow';
+import TodayA from './_flows/TodayA';
+import TodayB from './_flows/TodayB';
 import { todayJakarta, addDays, monthStart, daysInMonth, currentStreak, longestStreak, formatDay, formatMonth } from '@/lib/dates';
 
 const Check = ({ size = 22 }: { size?: number }) => (
@@ -8,6 +11,9 @@ const Check = ({ size = 22 }: { size?: number }) => (
 );
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+  const flow = await getFlow();
+  if (flow === 'a') return <TodayA />;
+  if (flow === 'b') return <TodayB />;
   const { supabase, userId, profile, group, lang } = await getContext();
   const d = t(lang);
   const { saved } = await searchParams;

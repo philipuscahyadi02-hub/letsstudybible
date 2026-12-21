@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { GROUP_COOKIE } from '@/lib/context';
+import { FLOW_COOKIE } from '@/lib/flow';
 
 const YEAR = 60 * 60 * 24 * 365;
 
@@ -72,4 +73,11 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect('/login');
+}
+
+export async function setFlow(flow: 'classic' | 'a' | 'b') {
+  const store = await cookies();
+  if (flow === 'classic') store.delete(FLOW_COOKIE);
+  else store.set(FLOW_COOKIE, flow, { path: '/', maxAge: YEAR, sameSite: 'lax' });
+  revalidatePath('/', 'layout');
 }

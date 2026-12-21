@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { addComment, deleteComment, deleteNote, setHidden, toggleAmen } from '@/app/notes-actions';
 import type { Lang } from '@/lib/i18n';
+import { feedback } from '@/lib/feedback';
 
 const L = (lang: Lang, en: string, id: string) => (lang === 'id' ? id : en);
 
@@ -14,6 +15,7 @@ export function AmenButton({ lang, id, count, mine, disabled }: { lang: Lang; id
   useEffect(() => setState({ count, mine }), [count, mine]);
   const click = () => {
     const on = !state.mine;
+    feedback(on ? 'pop' : 'tap');
     setState((s) => ({ mine: on, count: s.count + (on ? 1 : -1) }));
     start(async () => {
       const r = await toggleAmen(id, on);
