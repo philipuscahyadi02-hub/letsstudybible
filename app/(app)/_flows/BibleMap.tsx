@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { addDays, formatDay } from '@/lib/dates';
-import { runs, saveReadings, removeReadings, celebrationFor, bookLabel, type Passage } from '@/lib/reading';
+import { runs, saveReadings, removeReadings, celebrationFor, bookLabel, bookRound, type Passage, type Shelf } from '@/lib/reading';
 import { feedback } from '@/lib/feedback';
 import { useToast } from '@/components/Toaster';
 import Avatar from '@/components/Avatar';
@@ -26,9 +26,9 @@ export async function fetchBookRows(book: string, ids: string[]) {
 }
 
 // Flow B — Bible map: the current book as a grid of chapters; tap the ones you read, mark them.
-export default function BibleMap({ books, lang, version, today, me, members, initialBook, initialRows, stats, recent }: {
+export default function BibleMap({ books, lang, version, today, me, members, initialBook, initialRows, stats, recent, shelf }: {
   books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; me: string; members: Member[];
-  initialBook: string; initialRows: BookRow[]; stats: MyStats; recent: string[];
+  initialBook: string; initialRows: BookRow[]; stats: MyStats; recent: string[]; shelf: Shelf;
 }) {
   const L = (en: string, id: string) => (lang === 'id' ? id : en);
   const router = useRouter();
@@ -49,9 +49,13 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
 
   const chaptersOf = (r: BookRow) => Array.from({ length: r.chapter_to - r.chapter_from + 1 }, (_, i) => r.chapter_from + i);
   const mineRows = rows.filter((r) => r.user_id === me);
-  const readEver = new Set(mineRows.flatMap(chaptersOf));
-  const readToday = new Set(mineRows.filter((r) => r.read_date === today).flatMap(chaptersOf));
-  const progress = members.map((m) => ({ m, n: new Set(rows.filter((r) => r.user_id === m.id).flatMap(chaptersOf)).size }))
+  // Only the current round counts: a finished book starts empty again for the next read-through.
+  const round = bookRound(mineRows, b.chapter_count);
+  const readEver = round.current;
+  const readToday = new Set(mineRows.filter((r) => r.read_date === today && !r.verse_from).flatMap(chaptersOf).filter((c) => readEver.has(c)));
+  const finishedRecently = !!round.lastDone && round.lastDone >= addDays(today, -2) && readEver.size === 0;
+  const nextBook = books.find((x) => x.ord === b.ord + 1) ?? books[0];
+  const progress = members.map((m) => ({ m, n: bookRound(rows.filter((r) => r.user_id === m.id), b.chapter_count).current.size }))
     .filter((x) => x.n > 0).sort((a, z) => z.n - a.n);
 
   const pickedLabel = runs(sel).map(([f, t]) => (f === t ? `${f}` : `${f}–${t}`)).join(', ');
@@ -75,13 +79,15 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
     const res = await saveReadings(createClient(), date, passages);
     if (res.error) { setBusy(false); feedback('error'); toast({ text: L('Couldn’t save. Check your connection and try again.', 'Gagal menyimpan. Cek koneksi lalu coba lagi.'), tone: 'error' }); return; }
     const cheer = date === today ? celebrationFor({ streakBefore: stats.streak, loggedTodayBefore: loggedToday, monthBefore: stats.month, tiers: stats.tiers }) : null;
-    feedback(cheer ? 'celebrate' : 'save');
+    const finishes = new Set([...readEver, ...sel]).size >= b.chapter_count;
+    feedback(cheer || finishes ? 'celebrate' : 'save');
     const label = `${name} ${pickedLabel}`;
     toast({
-      text: cheer?.kind === 'tier' ? L(`${label} · You reached ${tierName(cheer.tier)} this month!`, `${label} · Kamu mencapai ${tierName(cheer.tier)} bulan ini!`)
+      text: finishes ? L(`You finished ${name}! 🎉`, `Kamu menyelesaikan ${name}! 🎉`)
+        : cheer?.kind === 'tier' ? L(`${label} · You reached ${tierName(cheer.tier)} this month!`, `${label} · Kamu mencapai ${tierName(cheer.tier)} bulan ini!`)
         : cheer?.kind === 'streak' ? L(`${label} · ${cheer.streak}-day streak!`, `${label} · Streak ${cheer.streak} hari!`)
         : L(`Marked ${label} as read`, `${label} ditandai sudah dibaca`),
-      tone: cheer ? 'celebrate' : 'ok',
+      tone: cheer || finishes ? 'celebrate' : 'ok',
       undoLabel: L('Undo', 'Batal'),
       onUndo: async () => {
         await removeReadings(createClient(), res.ids);
@@ -103,7 +109,10 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
             {name}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
           </button>
-          <span className="small mute">{L(`${readEver.size} of ${b.chapter_count} read`, `${readEver.size} dari ${b.chapter_count} dibaca`)}</span>
+          <span className="small mute" style={{ textAlign: 'right' }}>
+            {L(`${readEver.size} of ${b.chapter_count} read`, `${readEver.size} dari ${b.chapter_count} dibaca`)}
+            {round.rounds > 0 && <span className="pill green" style={{ marginLeft: 6 }}>✓ {round.rounds}×</span>}
+          </span>
         </div>
         <div className="tier-bar" style={{ margin: '10px 0 14px' }}><i style={{ width: `${(readEver.size / b.chapter_count) * 100}%` }} /></div>
         <div className="map-grid">
@@ -115,6 +124,16 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
             );
           })}
         </div>
+        {finishedRecently && (
+          <div className="finish-card">
+            <span style={{ fontSize: 24 }} aria-hidden="true">🎉</span>
+            <span style={{ flex: 1 }}>
+              <b>{L(`You finished ${name}!`, `Kamu menyelesaikan ${name}!`)}</b>
+              <span className="small">{L('It leaves your “Reading now” list. Read it again any time — that starts a new round.', 'Kitab ini keluar dari daftar “Sedang dibaca”. Baca lagi kapan saja untuk putaran baru.')}</span>
+            </span>
+            <button type="button" className="btn-ghost" style={{ minHeight: 40, flex: 'none' }} onClick={() => switchBook(nextBook.code)}>{bookLabel(nextBook, version)} →</button>
+          </div>
+        )}
         <div className="map-legend tiny mute">
           <span><i className="lg today" />{L('Today', 'Hari ini')}</span>
           <span><i className="lg read" />{L('Read before', 'Pernah dibaca')}</span>
@@ -162,7 +181,7 @@ export default function BibleMap({ books, lang, version, today, me, members, ini
         </div>
       )}
 
-      {picking && <BookSheet books={books} version={version} lang={lang} current={book} recent={recent} onClose={() => setPicking(false)} onPick={switchBook} />}
+      {picking && <BookSheet books={books} version={version} lang={lang} current={book} recent={recent} shelf={shelf} onClose={() => setPicking(false)} onPick={switchBook} />}
     </>
   );
 }

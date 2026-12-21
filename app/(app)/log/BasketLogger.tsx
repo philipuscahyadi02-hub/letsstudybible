@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { addDays, formatDay } from '@/lib/dates';
+import type { Shelf } from '@/lib/reading';
 import { toPassages, passageLabel, chapterCount, saveReadings, removeReadings, celebrationFor, bookLabel, type Passage } from '@/lib/reading';
 import { feedback } from '@/lib/feedback';
 import { useToast } from '@/components/Toaster';
@@ -15,8 +16,8 @@ import type { Lang } from '@/lib/i18n';
 import type { Existing } from './LogForm';
 
 // Next-iteration logger (Flow A and B): tap chapters on and off, every pick collects in a basket.
-export default function BasketLogger({ books, lang, version, today, recent, startBook, logged, editDate, existing, stats }: {
-  books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; recent: string[]; startBook: string; logged: Record<string, Record<string, number[]>>;
+export default function BasketLogger({ books, lang, version, today, recent, shelf, startBook, logged, editDate, existing, stats }: {
+  books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; recent: string[]; startBook: string; logged: Record<string, Record<string, number[]>>; shelf?: Shelf;
   editDate: string | null; existing: Existing[]; stats: MyStats;
 }) {
   const L = (en: string, id: string) => (lang === 'id' ? id : en);
@@ -231,7 +232,7 @@ export default function BasketLogger({ books, lang, version, today, recent, star
       </div>
 
       {picking && (
-        <BookSheet books={books} version={version} lang={lang} current={book} recent={recent}
+        <BookSheet books={books} version={version} lang={lang} current={book} recent={recent} shelf={shelf}
           onClose={() => setPicking(false)}
           onPick={(c) => { setBook(c); setPicking(false); setPartOpen(false); }} />
       )}

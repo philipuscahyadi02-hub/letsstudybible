@@ -1,4 +1,5 @@
 import { getBooks, tiersFor, type Entry } from '@/lib/context';
+import { buildShelf } from '@/lib/reading';
 import { todayJakarta, addDays, monthStart, daysInMonth, currentStreak, longestStreak } from '@/lib/dates';
 import type { createClient } from '@/lib/supabase/server';
 
@@ -12,7 +13,7 @@ export async function loadMine(supabase: Client, userId: string, groupId: string
   const [{ data }, books, { data: rules }] = await Promise.all([
     supabase.from('reading_entries')
       .select('id, read_date, book_code, chapter_from, chapter_to, verse_from, verse_to, created_at')
-      .eq('user_id', userId).gte('read_date', addDays(today, -400))
+      .eq('user_id', userId)
       .order('read_date', { ascending: false }).order('created_at', { ascending: false }),
     getBooks(supabase),
     supabase.from('tier_rules').select('effective_month, tier, min_days').eq('group_id', groupId),
@@ -29,9 +30,9 @@ export async function loadMine(supabase: Client, userId: string, groupId: string
     tiers: tiersFor(rules ?? [], month, monthDays),
   };
   stats.best = Math.max(longestStreak(days), stats.streak);
-  // Recent distinct books, newest first.
-  const recent: string[] = [];
-  for (const e of list) { if (!recent.includes(e.book_code)) recent.push(e.book_code); if (recent.length >= 6) break; }
+  // Books in progress (not finished in the current round), most recent first — finished books drop out.
+  const shelf = buildShelf(list, books);
+  const recent = shelf.reading.slice(0, 6).map((r) => r.code);
   // Last reading = newest day, newest save, and within one save the furthest along in the Bible.
   const ord = new Map(books.map((b) => [b.code, b.ord]));
   const last = list.filter((e) => !e.verse_from).reduce<(typeof list)[number] | null>((a, e) => {
@@ -47,5 +48,5 @@ export async function loadMine(supabase: Client, userId: string, groupId: string
     const arr = (day[e.book_code] ??= []);
     for (let c = e.chapter_from; c <= e.chapter_to; c++) arr.push(c);
   }
-  return { today, list, days, books, stats, recent, logged, last: last ? { book_code: last.book_code, chapter_to: last.chapter_to } : null };
+  return { today, list, days, books, stats, recent, shelf, logged, last: last ? { book_code: last.book_code, chapter_to: last.chapter_to } : null };
 }

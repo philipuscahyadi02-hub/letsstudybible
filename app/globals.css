@@ -337,3 +337,9 @@ button.status-more { border: 0; }
 a.person, .day-chip, .timeline-day, .reflect-card, .icon-btn, .link-btn { transition: background-color 0.15s ease, transform 0.08s ease; }
 a.person:active, .reflect-card:active { background: var(--track); }
 .day-chip:active, .icon-btn:active { transform: scale(0.94); }
+.chip-prog { margin-left: 6px; font-size: 12px; font-weight: 700; opacity: 0.7; }
+.done-badge { font-size: 12px; font-weight: 800; color: var(--accent); }
+.book-grid button[aria-pressed='true'] .done-badge { color: inherit; }
+.round-pill { display: inline-flex; align-items: center; gap: 4px; }
+.finish-card { margin-top: 12px; background: var(--amber-soft); color: var(--amber-ink); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.finish-card b { display: block; }

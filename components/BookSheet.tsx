@@ -3,12 +3,15 @@
 import { useState } from 'react';
 import type { Book } from '@/lib/context';
 import type { Lang } from '@/lib/i18n';
+import type { Shelf } from '@/lib/reading';
 
 // Full book list: recent books on top, Old/New Testament tabs, search one tap away (no keyboard on open).
-export default function BookSheet({ books, version, lang, current, recent, onPick, onClose }: {
+export default function BookSheet({ books, version, lang, current, recent, shelf, onPick, onClose }: {
   books: Book[]; version: 'TB' | 'KJV'; lang: Lang; current: string; recent: string[];
-  onPick: (code: string) => void; onClose: () => void;
+  shelf?: Shelf; onPick: (code: string) => void; onClose: () => void;
 }) {
+  const progress = new Map((shelf?.reading ?? []).map((r) => [r.code, r]));
+  const done = new Map((shelf?.finished ?? []).map((f) => [f.code, f.rounds]));
   const L = (en: string, id: string) => (lang === 'id' ? id : en);
   const currentOrd = books.find((b) => b.code === current)?.ord ?? 1;
   const [tab, setTab] = useState<'OT' | 'NT'>(currentOrd > 39 ? 'NT' : 'OT');
@@ -50,19 +53,24 @@ export default function BookSheet({ books, version, lang, current, recent, onPic
         <div className="sheet-in" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {!query && recentBooks.length > 0 && (
             <section>
-              <p className="lbl">{L('Recent', 'Terakhir dibaca')}</p>
+              <p className="lbl">{L('Reading now', 'Sedang dibaca')}</p>
               <div className="chips">
                 {recentBooks.map((b) => (
-                  <button key={b.code} type="button" className="chip" aria-pressed={b.code === current} onClick={() => onPick(b.code)}>{name(b)}</button>
+                  <button key={b.code} type="button" className="chip" aria-pressed={b.code === current} onClick={() => onPick(b.code)}>
+                    {name(b)}{progress.get(b.code) ? <span className="chip-prog">{progress.get(b.code)!.read}/{b.chapter_count}</span> : null}
+                  </button>
                 ))}
               </div>
             </section>
           )}
           <div className="book-grid">
             {shown.map((b) => (
-              <button key={b.code} type="button" aria-pressed={b.code === current} onClick={() => onPick(b.code)}>
+              <button key={b.code} type="button" aria-pressed={b.code === current} onClick={() => onPick(b.code)}
+                aria-label={`${name(b)}${done.get(b.code) ? L(`, finished ${done.get(b.code)}×`, `, selesai ${done.get(b.code)}×`) : ''}`}>
                 <span style={{ fontWeight: 600 }}>{name(b)}</span>
-                <span className="tiny">{b.chapter_count}</span>
+                {done.get(b.code)
+                  ? <span className="done-badge">✓{done.get(b.code)! > 1 ? ` ${done.get(b.code)}×` : ''}</span>
+                  : <span className="tiny">{progress.get(b.code) ? `${progress.get(b.code)!.read}/` : ''}{b.chapter_count}</span>}
               </button>
             ))}
             {shown.length === 0 && <p className="mute small">{L('No book matches', 'Kitab tidak ditemukan')}</p>}

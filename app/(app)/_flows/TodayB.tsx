@@ -12,7 +12,12 @@ export default async function TodayB() {
   const mine = await loadMine(supabase, userId, group!.id);
   const { today, stats, books, days } = mine;
   const members = await loadMembers(supabase, group!.id);
-  const book = mine.last ? mine.last.book_code : suggestNext(null, books).book;
+  // Open the book just finished (to celebrate and offer the next), else the latest book in progress,
+  // else the book after the last reading.
+  const justDone = mine.shelf.finished[0];
+  const reading = mine.shelf.reading[0];
+  const book = justDone && justDone.lastDone >= today && (!reading || justDone.lastDone >= reading.lastRead) ? justDone.code
+    : reading ? reading.code : suggestNext(mine.last, books).book;
   const [{ data: rows }, { count: notesToday }] = await Promise.all([
     supabase.from('reading_entries').select('user_id, read_date, chapter_from, chapter_to, verse_from')
       .eq('book_code', book).in('user_id', members.map((m) => m.id)),
@@ -33,7 +38,7 @@ export default async function TodayB() {
       </header>
       <BibleMap books={books} lang={lang} version={profile.bible_version} today={today} me={userId}
         members={members.map((m) => ({ id: m.id, first: m.first, name: m.name, avatar: m.avatar }))}
-        initialBook={book} initialRows={(rows ?? []) as BookRow[]} stats={stats} recent={mine.recent} />
+        initialBook={book} initialRows={(rows ?? []) as BookRow[]} stats={stats} recent={mine.recent} shelf={mine.shelf} />
       {stats.loggedToday && !notesToday ? <ReflectPrompt lang={lang} /> : null}
       <StatsRow stats={stats} lang={lang} />
       <WeekStrip days={days} today={today} lang={lang} best={stats.best} />

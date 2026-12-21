@@ -80,3 +80,45 @@ export function celebrationFor(opts: { streakBefore: number; loggedTodayBefore: 
   if (STREAK_MILESTONES.includes(streak)) return { kind: 'streak' as const, streak };
   return null;
 }
+
+// ---- Reading rounds: a book is "finished" when every chapter has been read since the last finish.
+// Re-reading starts a new round, so a finished book's map empties again instead of staying green forever.
+export type Chap = { read_date: string; chapter_from: number; chapter_to: number; verse_from?: number | null };
+
+export function bookRound(rows: Chap[], total: number) {
+  const sorted = rows.filter((r) => !r.verse_from).sort((a, b) => a.read_date.localeCompare(b.read_date));
+  let current = new Set<number>();
+  let rounds = 0;
+  let lastDone: string | null = null;
+  let lastRead: string | null = null;
+  for (const r of sorted) {
+    lastRead = r.read_date;
+    for (let c = r.chapter_from; c <= r.chapter_to; c++) {
+      current.add(c);
+      if (current.size >= total) { rounds++; lastDone = r.read_date; current = new Set(); }
+    }
+  }
+  return { current, rounds, lastDone, lastRead };
+}
+
+export type Shelf = {
+  reading: { code: string; read: number; total: number; lastRead: string }[]; // in progress, most recent first
+  finished: { code: string; rounds: number; lastDone: string }[];
+};
+
+export function buildShelf(entries: (Chap & { book_code: string })[], books: Book[]): Shelf {
+  const byBook = new Map<string, Chap[]>();
+  for (const e of entries) (byBook.get(e.book_code) ?? byBook.set(e.book_code, []).get(e.book_code)!).push(e);
+  const reading: Shelf['reading'] = [];
+  const finished: Shelf['finished'] = [];
+  for (const [code, rows] of byBook) {
+    const b = books.find((x) => x.code === code);
+    if (!b) continue;
+    const r = bookRound(rows, b.chapter_count);
+    if (r.current.size > 0 && r.lastRead) reading.push({ code, read: r.current.size, total: b.chapter_count, lastRead: r.lastRead });
+    if (r.rounds > 0 && r.lastDone) finished.push({ code, rounds: r.rounds, lastDone: r.lastDone });
+  }
+  reading.sort((a, z) => z.lastRead.localeCompare(a.lastRead));
+  finished.sort((a, z) => z.lastDone.localeCompare(a.lastDone));
+  return { reading, finished };
+}
