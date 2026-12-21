@@ -1,0 +1,66 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { updateProfile, setTheme, signOut } from '@/app/actions';
+import { t, type Lang } from '@/lib/i18n';
+
+export default function SettingsForm({ lang, name, version, theme, email }: {
+  lang: Lang; name: string; version: 'TB' | 'KJV'; theme: 'system' | 'light' | 'dark'; email: string;
+}) {
+  const d = t(lang);
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [displayName, setDisplayName] = useState(name);
+  const [savedName, setSavedName] = useState(false);
+  const save = (patch: Parameters<typeof updateProfile>[0]) => start(async () => { await updateProfile(patch); router.refresh(); });
+
+  return (
+    <>
+      <section>
+        <label className="lbl" htmlFor="dname">{d.displayName}</label>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); start(async () => { await updateProfile({ display_name: displayName.trim().slice(0, 60) }); setSavedName(true); router.refresh(); }); }}>
+          <input id="dname" className="field" value={displayName} maxLength={60} onChange={(e) => { setDisplayName(e.target.value); setSavedName(false); }} />
+          <button className="btn-ghost" style={{ minHeight: 48 }} disabled={pending || !displayName.trim()}>{savedName ? d.saved : 'OK'}</button>
+        </form>
+      </section>
+
+      <section>
+        <p className="lbl">{d.appLanguage}</p>
+        <div className="seg" role="group" aria-label={d.appLanguage}>
+          <button type="button" aria-pressed={lang === 'en'} disabled={pending} onClick={() => save({ app_language: 'en' })}>English</button>
+          <button type="button" aria-pressed={lang === 'id'} disabled={pending} onClick={() => save({ app_language: 'id' })}>Bahasa Indonesia</button>
+        </div>
+      </section>
+
+      <section>
+        <p className="lbl">{d.bibleVersion}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {([['TB', 'TB · Terjemahan Baru', 'Kejadian 1 · Mazmur 23 · Yohanes 3'], ['KJV', 'KJV · King James Version', 'Genesis 1 · Psalms 23 · John 3']] as const).map(([k, title, sample]) => (
+            <button key={k} type="button" aria-pressed={version === k} disabled={pending} onClick={() => save({ bible_version: k })}
+              className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px', border: version === k ? '2px solid var(--accent)' : '1px solid var(--line)' }}>
+              <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, flex: 'none', border: version === k ? '6px solid var(--accent)' : '2px solid var(--line)' }} />
+              <span><b style={{ display: 'block' }}>{title}</b><span className="small mute">{sample}</span></span>
+            </button>
+          ))}
+        </div>
+        <p className="tiny mute" style={{ marginTop: 8 }}>{d.bibleNote}</p>
+      </section>
+
+      <section>
+        <p className="lbl">{d.appearance}</p>
+        <div className="seg" role="group" aria-label={d.appearance}>
+          {(['system', 'light', 'dark'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={theme === k} disabled={pending} onClick={() => start(async () => { await setTheme(k); router.refresh(); })}>{d[k]}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <p className="small mute">{d.signedInAs}</p>
+        <p style={{ fontWeight: 600, wordBreak: 'break-all' }}>{email}</p>
+        <form action={signOut}><button className="btn-text btn-danger">{d.signOut}</button></form>
+      </section>
+    </>
+  );
+}
