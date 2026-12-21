@@ -27,9 +27,9 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
   return (
     <main className="page">
       <header>
-        <GroupSwitcher groups={groups} current={group!.id} />
+        {groups.length > 1 && <GroupSwitcher groups={groups} current={group!.id} />}
         <h1>{group!.name}</h1>
-        <p className="eyebrow">{members.length} {d.members.toLowerCase()} · {roleLabel[myRole]}</p>
+        <p className="eyebrow">{d.nMembers(members.length)} · {roleLabel[myRole]}</p>
       </header>
 
       {sp.created && <p className="soft">{lang === 'id' ? 'Grup dibuat! Bagikan link di bawah ke anggotamu.' : 'Group created! Share the link below with your members.'}</p>}
@@ -56,7 +56,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      <Link className="btn-ghost" href="/welcome" style={{ minHeight: 50 }}>{d.otherGroups}</Link>
+      <Link className="btn-text" href="/welcome" style={{ alignSelf: 'flex-start' }}>+ {d.otherGroups}</Link>
       {myRole !== 'owner' && <LeaveButton lang={lang} groupId={group!.id} />}
       {myRole === 'owner' && (
         <p className="tiny mute">{lang === 'id' ? 'Pemilik grup harus menyerahkan kepemilikan sebelum keluar.' : 'The owner must hand over ownership before leaving.'}</p>

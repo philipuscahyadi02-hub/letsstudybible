@@ -21,7 +21,7 @@ export default function SettingsForm({ lang, name, version, theme, email }: {
         <label className="lbl" htmlFor="dname">{d.displayName}</label>
         <form className="row" onSubmit={(e) => { e.preventDefault(); start(async () => { await updateProfile({ display_name: displayName.trim().slice(0, 60) }); setSavedName(true); router.refresh(); }); }}>
           <input id="dname" className="field" value={displayName} maxLength={60} onChange={(e) => { setDisplayName(e.target.value); setSavedName(false); }} />
-          <button className="btn-ghost" style={{ minHeight: 48 }} disabled={pending || !displayName.trim()}>{savedName ? d.saved : 'OK'}</button>
+          <button className="btn-ghost" style={{ minHeight: 48 }} disabled={pending || !displayName.trim()}>{savedName ? '✓' : (lang === 'id' ? 'Simpan' : 'Save')}</button>
         </form>
       </section>
 

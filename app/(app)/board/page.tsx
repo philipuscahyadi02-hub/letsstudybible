@@ -54,7 +54,8 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
     ((cells[e.user_id] ??= {})[day] ??= []).push(formatRef(e, bookMap, profile.bible_version));
   }
   const perDay = Array.from({ length: lastDay }, (_, i) => members.filter((m) => cells[m.id]?.[i + 1]).length);
-  const avg = lastDay ? Math.round(perDay.reduce((a, b) => a + b, 0) / lastDay) : 0;
+  const activeDays = perDay.filter(Boolean).length;
+  const avg = activeDays ? Math.round((perDay.reduce((a, b) => a + b, 0) / activeDays) * 10) / 10 : 0;
   const myDays = Object.keys(cells[userId] ?? {}).length;
 
   const FeedRow = ({ r }: { r: { user: string; refs: string[]; time: string } }) => {

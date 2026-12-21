@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, type Lang } from '@/lib/i18n';
 
@@ -11,6 +11,8 @@ export default function BoardGrid({ members, cells, lastDay, perDay, month, lang
 }) {
   const d = t(lang);
   const [sel, setSel] = useState<{ user: string; day: number } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (wrap.current) wrap.current.scrollLeft = wrap.current.scrollWidth; }, []);
   const days = Array.from({ length: lastDay }, (_, i) => i + 1);
   const picked = sel ? cells[sel.user]?.[sel.day] : undefined;
   const pickedName = sel ? members.find((m) => m.id === sel.user)?.name : '';
@@ -18,7 +20,7 @@ export default function BoardGrid({ members, cells, lastDay, perDay, month, lang
   return (
     <>
       <section className="card" style={{ padding: '12px 0 12px 12px' }}>
-        <div className="grid-wrap">
+        <div className="grid-wrap" ref={wrap}>
           <div className="grid">
             <div className="grid-row">
               <span className="grid-name tiny mute">{d.dayLabel}</span>
@@ -42,7 +44,7 @@ export default function BoardGrid({ members, cells, lastDay, perDay, month, lang
             ))}
             <div className="grid-row" style={{ marginTop: 4, paddingTop: 6, borderTop: '1px solid var(--line)' }}>
               <span className="grid-name tiny mute">{d.readers}</span>
-              {perDay.map((c, i) => <span key={i} className="grid-head" style={{ color: 'var(--ink)', fontWeight: 600 }}>{c}</span>)}
+              {perDay.map((c, i) => <span key={i} className="grid-head" style={c ? { color: 'var(--ink)', fontWeight: 600 } : undefined}>{c || '·'}</span>)}
               <span className="grid-total" />
             </div>
           </div>

@@ -14,6 +14,7 @@ const icons: Record<string, React.ReactNode> = {
 export default function Nav({ lang }: { lang: Lang }) {
   const path = usePathname();
   const d = t(lang);
+  if (path.startsWith('/log')) return null;
   const items = [
     { href: '/', key: 'today', label: d.today, active: path === '/' || path.startsWith('/log') },
     { href: '/board', key: 'board', label: d.board, active: path.startsWith('/board') },

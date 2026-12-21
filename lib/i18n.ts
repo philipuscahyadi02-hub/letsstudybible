@@ -2,7 +2,8 @@ export type Lang = 'en' | 'id';
 
 const en = {
   today: 'Today', board: 'Board', group: 'Group', settings: 'Settings',
-  currentStreak: 'Current streak', best: 'Best', days: 'days', day: 'day',
+  currentStreak: 'Current streak', best: 'Best', days: 'days', day: 'day', nDays: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`, nMembers: (n: number) => `${n} ${n === 1 ? 'member' : 'members'}`,
+  doneToday: 'Done for today', notYetTitle: "You haven't read today", notYetBody: 'Open your Bible, then log the chapters you read.', addMore: 'Add more', last7: 'Last 7 days', streakLabel: 'streak', monthLabel: 'this month', nextLabel: 'next', allTiers: 'all tiers reached', savedToast: 'Saved. Keep it up!', changeBook: 'Change', tapRange: 'Tap a chapter. Tap another to make a range.', oldT: 'Old Testament', newT: 'New Testament', close: 'Close', selected: 'selected',
   thisMonth: 'this month', moreTo: (n: number, tier: string) => `${n} more ${n === 1 ? 'day' : 'days'} to ${tier}`,
   reachedTier: (tier: string) => `You've reached ${tier} this month`,
   logToday: "Log today's chapters", todayNotLogged: 'Today not logged yet', todayLogged: 'Today is logged',
@@ -33,7 +34,8 @@ const en = {
 
 const id: typeof en = {
   today: 'Hari ini', board: 'Papan', group: 'Grup', settings: 'Pengaturan',
-  currentStreak: 'Streak saat ini', best: 'Terbaik', days: 'hari', day: 'hari',
+  currentStreak: 'Streak saat ini', best: 'Terbaik', days: 'hari', day: 'hari', nDays: (n) => `${n} hari`, nMembers: (n) => `${n} anggota`,
+  doneToday: 'Selesai hari ini', notYetTitle: 'Kamu belum baca hari ini', notYetBody: 'Buka Alkitabmu, lalu catat pasal yang kamu baca.', addMore: 'Tambah', last7: '7 hari terakhir', streakLabel: 'streak', monthLabel: 'bulan ini', nextLabel: 'berikutnya', allTiers: 'semua tier tercapai', savedToast: 'Tersimpan. Lanjutkan!', changeBook: 'Ganti', tapRange: 'Ketuk satu pasal. Ketuk pasal lain untuk rentang.', oldT: 'Perjanjian Lama', newT: 'Perjanjian Baru', close: 'Tutup', selected: 'dipilih',
   thisMonth: 'bulan ini', moreTo: (n, tier) => `${n} hari lagi menuju ${tier}`,
   reachedTier: (tier) => `Kamu sudah mencapai ${tier} bulan ini`,
   logToday: 'Catat bacaan hari ini', todayNotLogged: 'Hari ini belum dicatat', todayLogged: 'Hari ini sudah dicatat',

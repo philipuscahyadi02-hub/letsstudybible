@@ -3,9 +3,14 @@ import { getContext, getBooks, formatRef, tiersFor, type Entry } from '@/lib/con
 import { t } from '@/lib/i18n';
 import { todayJakarta, addDays, monthStart, daysInMonth, currentStreak, longestStreak, formatDay, formatMonth } from '@/lib/dates';
 
-export default async function TodayPage() {
+const Check = ({ size = 22 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+);
+
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { supabase, userId, profile, group, lang } = await getContext();
   const d = t(lang);
+  const { saved } = await searchParams;
   const today = todayJakarta();
   const month = monthStart(today);
 
@@ -13,7 +18,7 @@ export default async function TodayPage() {
     supabase.from('reading_entries')
       .select('read_date, book_code, chapter_from, chapter_to, verse_from, verse_to, created_at')
       .eq('user_id', userId).gte('read_date', addDays(today, -400))
-      .order('read_date', { ascending: false }).order('created_at', { ascending: false }),
+      .order('read_date', { ascending: false }).order('created_at', { ascending: true }),
     getBooks(supabase),
     supabase.from('tier_rules').select('effective_month, tier, min_days').eq('group_id', group!.id),
   ]);
@@ -27,73 +32,108 @@ export default async function TodayPage() {
   const readThisMonth = [...days].filter((x) => x >= month).length;
   const tiers = tiersFor(rules ?? [], month, monthDays);
   const next = tiers.find((x) => readThisMonth < x.need);
-  const reached = [...tiers].reverse().find((x) => readThisMonth >= x.need);
-  const goal = next?.need ?? monthDays;
   const loggedToday = days.has(today);
+  const todayRefs = list.filter((e) => e.read_date === today).map((e) => formatRef(e, bookMap, profile.bible_version));
+  const firstName = (profile.display_name || '').split(' ')[0];
 
-  // Calendar: Monday-first grid for the current month.
+  // Last 7 days strip, oldest first.
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  // Month calendar, Monday first.
   const firstWeekday = (new Date(month + 'T00:00:00Z').getUTCDay() + 6) % 7;
-  const cells = [
-    ...Array.from({ length: firstWeekday }, () => null),
-    ...Array.from({ length: monthDays }, (_, i) => addDays(month, i)),
-  ];
+  const cells = [...Array.from({ length: firstWeekday }, () => null), ...Array.from({ length: monthDays }, (_, i) => addDays(month, i))];
 
-  // Recent readings grouped by day.
+  // Recent readings grouped by day (excluding today, which is in the status card).
   const byDay = new Map<string, string[]>();
-  for (const e of list.slice(0, 20)) {
+  for (const e of list) {
+    if (e.read_date === today) continue;
     const arr = byDay.get(e.read_date) ?? [];
     arr.push(formatRef(e, bookMap, profile.bible_version));
     byDay.set(e.read_date, arr);
+    if (byDay.size > 4) break;
   }
   const recent = [...byDay.entries()].slice(0, 4);
 
   return (
     <main className="page">
-      <header className="between" style={{ alignItems: 'center' }}>
-        <div>
-          <p className="eyebrow">{formatDay(today, lang, { weekday: 'short', day: 'numeric', month: 'short' })} · {group!.name}</p>
-          <h1>{d.today}</h1>
-        </div>
+      <header>
+        <p className="eyebrow">{formatDay(today, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <h1>{lang === 'id' ? `Halo, ${firstName}` : `Hi, ${firstName}`}</h1>
       </header>
 
-      <section className="card">
-        <div className="between">
-          <p className="eyebrow">{d.currentStreak}</p>
-          <p className="eyebrow">{d.best}: {best} {d.days}</p>
+      {saved && loggedToday && <p className="toast-inline" role="status">✓ {d.savedToast}</p>}
+
+      {loggedToday ? (
+        <section className="status done">
+          <div className="row" style={{ gap: 12 }}>
+            <span className="status-icon"><Check /></span>
+            <div style={{ flex: 1 }}>
+              <p className="status-title">{d.doneToday}</p>
+              <p className="status-body">{todayRefs.join(' · ')}</p>
+            </div>
+          </div>
+          <Link href="/log" className="status-more">+ {d.addMore}</Link>
+        </section>
+      ) : (
+        <section className="status todo">
+          <p className="status-title">{d.notYetTitle}</p>
+          <p className="status-body">{d.notYetBody}</p>
+          <Link className="btn btn-light" href="/log">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            {d.logToday}
+          </Link>
+        </section>
+      )}
+
+      <div className="stats3">
+        <div className="card stat-card">
+          <p className="stat">{streak}</p>
+          <p className="tiny mute">{lang === 'id' ? 'hari streak' : streak === 1 ? 'day streak' : 'day streak'}</p>
         </div>
-        <p className="big" style={{ marginTop: 4 }}>{streak} {d.days}</p>
-        <div className="bar" style={{ marginTop: 14 }}><i style={{ width: `${Math.min(100, Math.round((readThisMonth / goal) * 100))}%` }} /></div>
-        <p className="small mute" style={{ marginTop: 8 }}>
-          <b style={{ color: 'var(--ink)' }}>{readThisMonth} / {monthDays} {d.days}</b> {d.thisMonth}
-          {' · '}
-          {next ? d.moreTo(next.need - readThisMonth, d.tiers[next.tier]) : d.reachedTier(d.tiers[reached!.tier])}
-        </p>
+        <div className="card stat-card">
+          <p className="stat">{readThisMonth}<span className="stat-sub">/{monthDays}</span></p>
+          <p className="tiny mute">{d.monthLabel}</p>
+        </div>
+        <div className="card stat-card">
+          <p className="stat" style={{ fontSize: next ? 24 : 18 }}>{next ? next.need - readThisMonth : '★'}</p>
+          <p className="tiny mute">{next ? `${lang === 'id' ? 'hari ke' : 'to'} ${d.tiers[next.tier]}` : d.allTiers}</p>
+        </div>
+      </div>
+
+      <section className="card">
+        <div className="between" style={{ marginBottom: 12 }}>
+          <h2 style={{ fontSize: 15 }}>{d.last7}</h2>
+          <p className="tiny mute">{d.best}: {d.nDays(best)}</p>
+        </div>
+        <div className="week">
+          {week.map((day) => (
+            <div key={day} className="week-day">
+              <span className="tiny mute">{formatDay(day, lang, { weekday: 'narrow' })}</span>
+              <span className={`dot${days.has(day) ? ' on' : ''}${day === today ? ' today' : ''}`}>{days.has(day) ? <Check size={14} /> : Number(day.slice(8))}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <Link className="btn" href="/log">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        {d.logToday}
-      </Link>
-
-      <section className="card">
-        <div className="between" style={{ marginBottom: 10 }}>
-          <h2 style={{ fontSize: 16 }}>{formatMonth(month, lang)}</h2>
-          <p className="small mute">{loggedToday ? d.todayLogged : d.todayNotLogged}</p>
-        </div>
-        <div className="cal">
+      <details className="card month-card">
+        <summary className="between" style={{ cursor: 'pointer', listStyle: 'none' }}>
+          <h2 style={{ fontSize: 15 }}>{formatMonth(month, lang)}</h2>
+          <span className="tiny" style={{ color: 'var(--accent)', fontWeight: 600 }}>{d.nDays(readThisMonth)} ▾</span>
+        </summary>
+        <div className="cal" style={{ marginTop: 12 }}>
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={'h' + i} className="cal-head">{lang === 'id' ? 'SSRKJSM'[i] : w}</span>)}
           {cells.map((c, i) =>
             c === null ? <span key={'b' + i} className="blank" /> : (
-              <span key={c} className={[days.has(c) ? 'on' : '', c === today ? 'today' : '', c > today ? 'future' : ''].join(' ')}>
+              <span key={c} className={[days.has(c) ? 'on' : c < today ? 'missed' : '', c === today ? 'today' : '', c > today ? 'future' : ''].join(' ')}>
                 {Number(c.slice(8))}
               </span>
             ),
           )}
         </div>
-      </section>
+      </details>
 
-      <section className="card">
-        <h2 style={{ fontSize: 16, marginBottom: 4 }}>{d.recent}</h2>
-        {recent.length === 0 ? <p className="mute small" style={{ paddingTop: 6 }}>{d.noReadings}</p> : (
+      {recent.length > 0 && (
+        <section className="card">
+          <h2 style={{ fontSize: 15, marginBottom: 4 }}>{d.recent}</h2>
           <div className="list">
             {recent.map(([day, refs]) => (
               <div key={day} className="list-item">
@@ -102,8 +142,8 @@ export default async function TodayPage() {
               </div>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   );
 }
