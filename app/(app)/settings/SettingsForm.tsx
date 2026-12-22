@@ -86,7 +86,7 @@ export default function SettingsForm({ lang, name, version, theme, email, remind
             </label>
           ))}
         </div>
-        <p className="tiny mute" style={{ marginTop: 8 }}>{L(`Sent in Indonesian to ${email}, around 7 pm. One email per break — never more.`, `Dikirim ke ${email} sekitar jam 7 malam. Satu email per jeda — tidak lebih.`)}</p>
+        <p className="tiny mute" style={{ marginTop: 8 }}>{L(`Sent in Indonesian to ${email}, around 7 pm. At most one email for each switch per break.`, `Dikirim ke ${email} sekitar jam 7 malam. Paling banyak satu email per pilihan setiap jeda.`)}</p>
       </section>
 
       <section className="card">
