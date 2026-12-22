@@ -2,8 +2,7 @@ import { getContext } from '@/lib/context';
 import { todayJakarta, addDays } from '@/lib/dates';
 import { loadMine } from '@/lib/today';
 import { suggestNext } from '@/lib/reading';
-import BasketLogger from './BasketLogger';
-import type { Existing } from './LogForm';
+import BasketLogger, { type Existing } from './BasketLogger';
 
 // /log                 → log chapters (today, yesterday or 2 days back)
 // /log?date=YYYY-MM-DD → edit or delete that day's reading

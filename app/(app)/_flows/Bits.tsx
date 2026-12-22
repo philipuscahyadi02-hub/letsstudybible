@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Avatar, { Chevron } from '@/components/Avatar';
+import { Chevron } from '@/components/Avatar';
 import { addDays, formatDay } from '@/lib/dates';
 import type { MyStats } from '@/lib/today';
 import type { Lang } from '@/lib/i18n';
@@ -62,40 +62,5 @@ export function ReflectPrompt({ lang }: { lang: Lang }) {
       </span>
       <Chevron />
     </Link>
-  );
-}
-
-// Who in the group read today (Flow A's feed).
-export function GroupToday({ lang, me, members, rows }: {
-  lang: Lang; me: string;
-  members: { id: string; name: string; first: string; avatar: string | null }[];
-  rows: Map<string, string[]>;
-}) {
-  const L = (en: string, id: string) => (lang === 'id' ? id : en);
-  const readers = members.filter((m) => rows.has(m.id));
-  const waiting = members.filter((m) => !rows.has(m.id));
-  return (
-    <section>
-      <div className="between" style={{ marginBottom: 8 }}>
-        <p className="lbl" style={{ margin: 0 }}>{L('Your group today', 'Grupmu hari ini')}</p>
-        <Link href="/board" className="small" style={{ color: 'var(--accent)', fontWeight: 700 }}>{readers.length}/{members.length} · {L('See board', 'Lihat papan')}</Link>
-      </div>
-      <div className="people">
-        {readers.slice(0, 5).map((m) => (
-          <Link key={m.id} href={`/board/member/${m.id}`} className="person">
-            <Avatar name={m.name} url={m.avatar} me={m.id === me} />
-            <span className="who"><span className="name">{m.id === me ? L('You', 'Kamu') : m.first}</span><span className="refs">{rows.get(m.id)!.join(' · ')}</span></span>
-            <Chevron />
-          </Link>
-        ))}
-        {readers.length === 0 && <p className="person mute small">{L('Nobody has logged yet today. Be the first!', 'Belum ada yang mencatat hari ini. Jadilah yang pertama!')}</p>}
-        {waiting.length > 0 && (
-          <div className="person waiting">
-            <span className="av-stack">{waiting.slice(0, 4).map((m) => <Avatar key={m.id} name={m.name} url={m.avatar} off />)}</span>
-            <span className="who"><span className="name">{L(`${waiting.length} not yet`, `${waiting.length} belum`)}</span></span>
-          </div>
-        )}
-      </div>
-    </section>
   );
 }

@@ -343,3 +343,5 @@ a.person:active, .reflect-card:active { background: var(--track); }
 .round-pill { display: inline-flex; align-items: center; gap: 4px; }
 .finish-card { margin-top: 12px; background: var(--amber-soft); color: var(--amber-ink); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
 .finish-card b { display: block; }
+.today-line { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--soft-ink); }
+.today-check { width: 22px; height: 22px; border-radius: 11px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 800; }

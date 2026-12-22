@@ -13,9 +13,10 @@ import BookSheet from '@/components/BookSheet';
 import type { Book } from '@/lib/context';
 import type { MyStats } from '@/lib/today';
 import type { Lang } from '@/lib/i18n';
-import type { Existing } from './LogForm';
 
-// Next-iteration logger (Flow A and B): tap chapters on and off, every pick collects in a basket.
+export type Existing = { id: string; book_code: string; chapter_from: number; chapter_to: number; verse_from: number | null; verse_to: number | null };
+
+// Logger (Flow A and B): tap chapters on and off, every pick collects in a basket.
 export default function BasketLogger({ books, lang, version, today, recent, shelf, startBook, logged, editDate, existing, stats }: {
   books: Book[]; lang: Lang; version: 'TB' | 'KJV'; today: string; recent: string[]; startBook: string; logged: Record<string, Record<string, number[]>>; shelf?: Shelf;
   editDate: string | null; existing: Existing[]; stats: MyStats;
