@@ -18,7 +18,7 @@ export default async function SettingsPage() {
         </Link>
         <h1>{d.settings}</h1>
       </header>
-      <SettingsForm lang={lang} name={profile.display_name} version={profile.bible_version} theme={theme} email={email} />
+      <SettingsForm lang={lang} name={profile.display_name} version={profile.bible_version} theme={theme} email={email} reminders={profile.reminders_on ?? {}} />
     </main>
   );
 }

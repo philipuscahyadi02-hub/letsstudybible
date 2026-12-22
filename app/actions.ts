@@ -50,7 +50,7 @@ export async function groupAction(kind: 'reset' | 'remove' | 'role' | 'owner' | 
   return { ok: true };
 }
 
-export async function updateProfile(patch: { display_name?: string; app_language?: 'en' | 'id'; bible_version?: 'TB' | 'KJV' }) {
+export async function updateProfile(patch: { display_name?: string; app_language?: 'en' | 'id'; bible_version?: 'TB' | 'KJV'; reminders_on?: Record<string, boolean> }) {
   const supabase = await createClient();
   const { data: c } = await supabase.auth.getClaims();
   const uid = c?.claims?.sub;

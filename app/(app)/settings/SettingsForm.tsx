@@ -7,13 +7,14 @@ import { soundOn, setSoundOn, feedback } from '@/lib/feedback';
 import { useToast } from '@/components/Toaster';
 import { t, type Lang } from '@/lib/i18n';
 
-export default function SettingsForm({ lang, name, version, theme, email }: {
-  lang: Lang; name: string; version: 'TB' | 'KJV'; theme: 'system' | 'light' | 'dark'; email: string;
+export default function SettingsForm({ lang, name, version, theme, email, reminders }: {
+  lang: Lang; name: string; version: 'TB' | 'KJV'; theme: 'system' | 'light' | 'dark'; email: string; reminders: Record<string, boolean>;
 }) {
   const L = (en: string, id: string) => (lang === 'id' ? id : en);
   const toast = useToast();
   const ok = () => { feedback('tap'); toast({ text: L('Saved', 'Tersimpan') }); };
   const [sound, setSound] = useState(true);
+  const [rem, setRem] = useState<Record<string, boolean>>(reminders);
   useEffect(() => setSound(soundOn()), []);
   const d = t(lang);
   const router = useRouter();
@@ -72,6 +73,20 @@ export default function SettingsForm({ lang, name, version, theme, email }: {
           <input type="checkbox" role="switch" className="switch" checked={sound}
             onChange={(e) => { setSound(e.target.checked); setSoundOn(e.target.checked); if (e.target.checked) feedback('pop'); }} />
         </label>
+      </section>
+
+      <section>
+        <p className="lbl">{L('Email reminders', 'Pengingat email')}</p>
+        <div className="card" style={{ padding: '4px 14px' }}>
+          {([['r3', L('After 3 days without reading', 'Setelah 3 hari tidak membaca')], ['r7', L('After 7 days', 'Setelah 7 hari')], ['r30', L('After 30 days', 'Setelah 30 hari')]] as const).map(([k, label], i) => (
+            <label key={k} className="switch-row" style={{ padding: '10px 0', borderTop: i ? '1px solid var(--line)' : 0 }}>
+              <span style={{ fontWeight: 600 }}>{label}</span>
+              <input type="checkbox" role="switch" className="switch" checked={rem[k] !== false} disabled={pending}
+                onChange={(e) => { const next = { ...rem, [k]: e.target.checked }; setRem(next); save({ reminders_on: next }); }} />
+            </label>
+          ))}
+        </div>
+        <p className="tiny mute" style={{ marginTop: 8 }}>{L(`Sent in Indonesian to ${email}, around 7 pm. One email per break — never more.`, `Dikirim ke ${email} sekitar jam 7 malam. Satu email per jeda — tidak lebih.`)}</p>
       </section>
 
       <section className="card">
