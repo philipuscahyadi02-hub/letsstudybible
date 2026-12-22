@@ -1,7 +1,8 @@
 // Sends the 3/7/30-day reading reminders. Called once a day by pg_cron (see migration).
 // Body: {} = send · {"dry_run": true} = list who would get what · {"test_to": "a@b.com"} = send all three samples there.
 // Auth: header x-reminder-token, checked against Vault by public.reminder_token_ok().
-// Secrets: SMTP_USER (the Gmail address), SMTP_PASS (a Gmail app password). SITE_URL optional.
+// Sending, either: BREVO_API_KEY + SENDER_EMAIL (Brevo, no 2-Step Verification needed)
+//               or SMTP_USER + SMTP_PASS (a Gmail address + Gmail app password). SITE_URL optional.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@6.9.16';
 
@@ -76,11 +77,24 @@ Deno.serve(async (req) => {
 
   if (body.dry_run) return json({ count: list.length, would_send: list.map((c) => ({ to: c.email, threshold: c.threshold, subject: compose(c).subject })) });
 
-  const user = Deno.env.get('SMTP_USER');
+  const brevo = Deno.env.get('BREVO_API_KEY');
+  const user = Deno.env.get('SENDER_EMAIL') ?? Deno.env.get('SMTP_USER');
   const pass = Deno.env.get('SMTP_PASS');
-  if (!user || !pass) return json({ error: 'smtp_not_configured', pending: list.length }, 503);
-  const mail = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
+  if (!user || (!brevo && !pass)) return json({ error: 'sender_not_configured', pending: list.length }, 503);
+  const gmail = brevo ? null : nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
   const from = `"Let's Study Bible" <${user}>`;
+  const mail = {
+    async sendMail(m: { to: string; subject: string; text: string; html: string; from?: string }) {
+      if (gmail) return gmail.sendMail({ ...m, from });
+      // Brevo's HTTP API (port 443; Supabase blocks SMTP port 587).
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': brevo!, 'Content-Type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ sender: { name: "Let's Study Bible", email: user }, to: [{ email: m.to }], subject: m.subject, htmlContent: m.html, textContent: m.text }),
+      });
+      if (!res.ok) throw new Error(`brevo ${res.status}: ${await res.text()}`);
+    },
+  };
 
   if (body.test_to) {
     const sample = (t: 3 | 7 | 30): Cand => ({ user_id: '', email: body.test_to, display_name: 'Lip', lang: 'id', threshold: t, stretch_start: '', next_ref: 'Roma 4', group_name: 'Komsel' });
@@ -105,7 +119,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       failed.push(`${c.user_id}: ${(e as Error).message}`);
     }
-    await new Promise((r) => setTimeout(r, 400)); // gentle on Gmail's limits
+    await new Promise((r) => setTimeout(r, 400)); // gentle on sending limits
   }
   return json({ sent, failed });
 });
