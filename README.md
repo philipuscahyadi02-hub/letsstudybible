@@ -29,11 +29,13 @@ Migrations live in `supabase/migrations`; `supabase/seed_books.sql` loads the 66
 
 ## Claude connector (read-only MCP server)
 
-`supabase/functions/duet-mcp` is a small MCP server so Claude can read group activity and send updates. Every tool is read-only and returns display names only, never emails.
+`supabase/functions/duet-mcp` is a small MCP server so Claude can read group activity and send updates. Every tool is read-only and returns display names only, never emails. "You" is the account set in `MCP_OWNER_ID`.
 
 | Tool | What it returns |
 | --- | --- |
-| `daily_digest` | Each group's activity today and this week, today's readings, members idle 3+ days, new signups in the last day |
+| `daily_digest` | Whether you've read today, forum activity in 24 hours, each group's activity, today's readings, members idle 3+ days, new signups |
+| `my_reading_today` | Whether you've logged a reading today (Jakarta time), your streak and whether it's at risk, the suggested next chapter |
+| `forum_activity` | New posts, comments and amens in your groups' forum over the last N hours, including replies to your posts (never private notes or hidden items) |
 | `list_groups` | Groups with member counts and how many read today / in 7 days |
 | `group_progress` | Per member: last reading, days idle, streak, days and chapters this month |
 | `inactive_members` | Members idle at least N days, with reminder settings and the last reminder sent |

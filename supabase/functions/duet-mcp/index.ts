@@ -8,7 +8,7 @@
 // Deploy with verify_jwt off (the token above is the auth), like send-reminders.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleMcp, json, sameSecret, tokenFrom, type Loaded } from './mcp.ts';
-import { todayJakarta, addDays, type Group, type Member, type Profile, type Entry, type Book, type ReminderLog } from './report.ts';
+import { todayJakarta, addDays, type Group, type Member, type Profile, type Entry, type Book, type ReminderLog, type Post, type Comment, type Reaction } from './report.ts';
 
 const TOKEN = Deno.env.get('MCP_TOKEN') ?? '';
 const OWNER = Deno.env.get('MCP_OWNER_ID') ?? '';
@@ -34,7 +34,7 @@ async function load(): Promise<Loaded> {
     all<Group & { deleted_at: string | null }>((a, b) => db.from('groups').select('id, name, created_at, deleted_at').order('created_at').range(a, b)),
     all<Member>((a, b) => db.from('group_members').select('group_id, user_id, role, joined_at').order('joined_at').range(a, b)),
     all<Profile & { bible_version: 'TB' | 'KJV' }>((a, b) => db.from('profiles').select('id, display_name, created_at, reminders_on, bible_version').order('created_at').range(a, b)),
-    all<Book>((a, b) => db.from('books').select('code, ord, name_tb, name_kjv').order('ord').range(a, b)),
+    all<Book>((a, b) => db.from('books').select('code, ord, name_tb, name_kjv, chapter_count').order('ord').range(a, b)),
   ]);
 
   const live = new Set(groupsAll.filter((g) => !g.deleted_at).map((g) => g.id));
@@ -46,16 +46,25 @@ async function load(): Promise<Loaded> {
   const users = [...new Set(members.map((m) => m.user_id))];
 
   const since = addDays(today, -400);
-  const [entries, reminders] = users.length
+  const gids = [...inScope];
+  const forumSince = new Date(Date.now() - 15 * 86400000).toISOString(); // forum tools look back at most 14 days
+  const [entries, reminders, posts, comments, reactions] = users.length
     ? await Promise.all([
       all<Entry>((a, b) => db.from('reading_entries').select('user_id, read_date, book_code, chapter_from, chapter_to, verse_from, created_at').in('user_id', users).gte('read_date', since).order('read_date').range(a, b)),
       all<ReminderLog>((a, b) => db.from('reminder_log').select('user_id, threshold, sent_at').in('user_id', users).order('sent_at').range(a, b)),
+      // Only posts shared to a group in scope; private notes (group_id null) are never read.
+      all<Post>((a, b) => db.from('reflections').select('id, group_id, user_id, body, hidden_by, created_at, updated_at').in('group_id', gids).order('created_at').range(a, b)),
+      all<Comment & { reflections?: unknown }>((a, b) => db.from('comments').select('id, reflection_id, user_id, body, hidden_by, created_at, reflections!inner(group_id)').in('reflections.group_id', gids).gte('created_at', forumSince).order('created_at').range(a, b)),
+      all<Reaction & { reflections?: unknown }>((a, b) => db.from('reactions').select('reflection_id, user_id, created_at, reflections!inner(group_id)').in('reflections.group_id', gids).order('created_at').range(a, b)),
     ])
-    : [[], []];
+    : [[], [], [], [], []];
 
   const owner = profilesAll.find((p) => p.id === OWNER);
   return {
-    today, groups, members, entries, books, reminders,
+    today, groups, members, entries, books, reminders, owner: OWNER,
+    posts: posts as Post[],
+    comments: (comments as (Comment & { reflections?: unknown })[]).map(({ reflections: _r, ...c }) => c),
+    reactions: (reactions as (Reaction & { reflections?: unknown })[]).map(({ reflections: _r, ...r }) => r),
     profiles: profilesAll.filter((p) => users.includes(p.id)),
     version: owner?.bible_version ?? 'TB',
     allProfiles: profilesAll, allMembers, scope: SCOPE,
