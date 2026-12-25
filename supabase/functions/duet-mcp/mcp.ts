@@ -145,12 +145,16 @@ export function sameSecret(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// The token comes from "Authorization: Bearer …" or the last part of the URL path (…/duet-mcp/<token>),
-// because Claude's custom connector form only takes a URL.
-export function tokenFrom(req: Request): string {
+// The token comes from the last part of the URL path (…/duet-mcp/<token>), because Claude's custom
+// connector form only takes a URL, or from an "Authorization: Bearer …" header. Either one may match.
+export function tokensFrom(req: Request): string[] {
+  const out: string[] = [];
   const auth = req.headers.get('authorization') ?? '';
-  if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
+  if (auth.toLowerCase().startsWith('bearer ')) out.push(auth.slice(7).trim());
   const parts = new URL(req.url).pathname.split('/').filter(Boolean);
   const i = parts.indexOf('duet-mcp');
-  return i >= 0 && parts[i + 1] ? decodeURIComponent(parts[i + 1]) : '';
+  if (i >= 0 && parts[i + 1]) {
+    try { out.push(decodeURIComponent(parts[i + 1])); } catch { /* malformed escape: ignore */ }
+  }
+  return out;
 }

@@ -7,7 +7,7 @@
 //   MCP_SCOPE     optional: "mine" (default) = only groups MCP_OWNER_ID belongs to; "all" = every group.
 // Deploy with verify_jwt off (the token above is the auth), like send-reminders.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { handleMcp, json, sameSecret, tokenFrom, type Loaded } from './mcp.ts';
+import { handleMcp, json, sameSecret, tokensFrom, type Loaded } from './mcp.ts';
 import { todayJakarta, addDays, type Group, type Member, type Profile, type Entry, type Book, type ReminderLog, type Post, type Comment, type Reaction } from './report.ts';
 
 const TOKEN = Deno.env.get('MCP_TOKEN') ?? '';
@@ -74,6 +74,6 @@ async function load(): Promise<Loaded> {
 Deno.serve(async (req) => {
   // Fail closed: no token configured (or a weak one) means nobody gets in.
   if (TOKEN.length < 32 || !OWNER) return json({ error: 'not_configured' }, 503);
-  if (!sameSecret(tokenFrom(req), TOKEN)) return json({ error: 'unauthorized' }, 401);
+  if (!tokensFrom(req).some((t) => sameSecret(t, TOKEN))) return json({ error: 'unauthorized' }, 401);
   return handleMcp(req, load);
 });
